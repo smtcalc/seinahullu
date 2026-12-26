@@ -11,7 +11,7 @@ const overlayLayer = document.getElementById('layer-overlay');
 const view = { x: -100, y: -100, zoom: 1 };      // vasen yläkulma (cm) ja px/cm
 const ZOOM_MIN = 0.05, ZOOM_MAX = 8, SNAP_PX = 12;
 
-let tool = 'select';           // select | wall | room | text | dim | place
+let tool = 'select';           // select | wall | room | text | dim | line | place
 let placing = null;            // { kind: 'openings'|'furniture', type } kun tool = 'place'
 let gesture = null;            // meneillään oleva raahaus
 let draft = null;              // keskeneräinen seinä tai mittajana
@@ -143,6 +143,8 @@ function handleSvg(name, x, y, px, round = false) {
 function handlesFor({ kind, item }) {
   if (kind === 'walls') return [
     { name: 'end1', x: item.x1, y: item.y1, round: true }, { name: 'end2', x: item.x2, y: item.y2, round: true }];
+  if (kind === 'lines') return [
+    { name: 'end1', x: item.x1, y: item.y1, round: true }, { name: 'end2', x: item.x2, y: item.y2, round: true }];
   if (kind === 'dims') {
     const g = dimensionLine(item);
     return [{ name: 'end1', x: item.x1, y: item.y1, round: true }, { name: 'end2', x: item.x2, y: item.y2, round: true },
@@ -187,7 +189,7 @@ function renderOverlay(px, theme) {
       out.push(`<path d="M${n2(f.x + p.x)} ${n2(f.y + p.y)}L${n2(r.x)} ${n2(r.y)}" ${stroke}/>`);
     }
     hs.forEach(h => out.push(handleSvg(h.name, h.x, h.y, px, h.round)));
-    if (found[0].kind === 'walls' && gesture?.type === 'end') out.push(measurePill(found[0].item, px));
+    if (found[0].kind !== 'dims' && gesture?.type === 'end') out.push(measurePill(found[0].item, px));
   }
 
   /* Valintakehys */
@@ -203,13 +205,15 @@ function renderOverlay(px, theme) {
       out.push(`<path d="M${n2(draft.x1)} ${n2(draft.y1)}L${n2(draft.x2)} ${n2(draft.y2)}" stroke="${ACCENT}" ` +
         `stroke-opacity=".55" stroke-width="${prefs.wallThickness}" stroke-linecap="butt"/>`);
       out.push(`<circle cx="${n2(draft.x1)}" cy="${n2(draft.y1)}" r="${n2(4 * px)}" fill="#fff" ${stroke.replace('fill="none"', '')}/>`);
+    } else if (draft.kind === 'lines') {
+      out.push(`<g opacity=".75">${floorLineSvg({ ...newLine(draft), id: 'draft' })}</g>`);
     } else {
       out.push(dimensionSvg({ ...draft, id: 'draft', offset: 0 }, 13 * px, px, theme));
     }
     out.push(measurePill(draft, px));
   }
-  if (pointer && !gesture && (tool === 'wall' || tool === 'dim')) {
-    const s = draft ? { x: draft.x2, y: draft.y2 } : snapPoint(pointer, pointer);
+  if (pointer && !gesture && ['wall', 'dim', 'line'].includes(tool)) {
+    const s = draft ? { x: draft.x2, y: draft.y2 } : snapPoint(pointer, pointer, { corners: tool !== 'wall' });
     out.push(`<circle cx="${n2(s.x)}" cy="${n2(s.y)}" r="${n2(5 * px)}" fill="${ACCENT}" fill-opacity=".25" stroke="${ACCENT}" stroke-width="${n2(1.5 * px)}"/>`);
   }
   if (pointer && tool === 'room') {
@@ -222,7 +226,7 @@ function renderOverlay(px, theme) {
       out.push(`<g opacity=".8">${openingSvg(ghost, wallById(ghost.wallId), theme)}</g>`);
     } else if (ghost) {
       out.push(`<g opacity=".7" fill="${ghost.color}" stroke="${ACCENT}" stroke-width="1.4" transform="translate(${n2(ghost.x)} ${n2(ghost.y)}) translate(${n2(-ghost.w / 2)} ${n2(-ghost.h / 2)})">` +
-        FURNITURE_TYPES[ghost.type].draw(ghost.w, ghost.h) + '</g>');
+        FURNITURE_TYPES[ghost.type].draw(ghost.w, ghost.h, ghost.color) + '</g>');
     }
   }
   return out.join('');
@@ -247,14 +251,18 @@ const snapToGrid = v => { const g = doc.settings.grid; return Math.round(v / g) 
 
 /**
  * Tarttuva piste. Järjestys: seinien päätepisteet, seinän keskilinja, ruudukko.
- * mod: { alt } ohittaa tarttumisen. skip = seinät, joihin ei tartuta.
+ * mod: { alt } ohittaa tarttumisen. skip = seinät ja viivat, joihin ei tartuta.
+ * corners: tartutaan seinäpintojen kulmiin ja lattiaviivojen päihin, ei keskilinjaan.
  */
 function snapPoint(p, mod = {}, { skip = null, corners = false } = {}) {
   if (mod.alt) return { x: round1(p.x), y: round1(p.y) };
   const reach = SNAP_PX * pxSize();
   const walls = doc.walls.filter(w => !skip || !skip.has(w.id));
   const points = walls.flatMap(w => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]);
-  if (corners) points.push(...geometry().corners);
+  if (corners) {
+    points.push(...geometry().corners);
+    for (const l of doc.lines) if (!skip || !skip.has(l.id)) points.push({ x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 });
+  }
   let best = null, bestD = reach;
   for (const q of points) {
     const d = dist(p.x, p.y, q.x, q.y);
@@ -286,13 +294,14 @@ function nearestWall(p, margin, walls = doc.walls) {
 /** Viivan loppupiste; Shift lukitsee suunnan 45 asteen välein. */
 function snapLineEnd(start, p, mod, options) {
   if (!mod.shift) return snapPoint(p, mod, options);
+  const { corners } = options || {};
   const a = Math.round(Math.atan2(p.y - start.y, p.x - start.x) / (Math.PI / 4)) * Math.PI / 4;
   const dir = { x: Math.round(Math.cos(a) * 1e6) / 1e6, y: Math.round(Math.sin(a) * 1e6) / 1e6 };
   const along = Math.max(0, (p.x - start.x) * dir.x + (p.y - start.y) * dir.y);
   const raw = { x: start.x + dir.x * along, y: start.y + dir.y * along };
   if (mod.alt) return raw;
   // Osuuko lukittu suunta toisen seinän keskilinjaan?
-  const wall = nearestWall(raw, SNAP_PX * pxSize() * 0.6);
+  const wall = !corners && nearestWall(raw, SNAP_PX * pxSize() * 0.6);
   const hit = wall && lineIntersection(start, dir, { x: wall.x1, y: wall.y1 }, wallDir(wall));
   if (hit && dist(hit.x, hit.y, raw.x, raw.y) < wall.thickness + SNAP_PX * pxSize() &&
       dist(hit.x, hit.y, start.x, start.y) > 1) return hit;
@@ -305,6 +314,18 @@ function snapLineEnd(start, p, mod, options) {
 /** Kaluste tarttuu seinien pintoihin ja toisten kalusteiden reunoihin, muuten ruudukkoon. */
 function snapFurniture(f, x, y, mod = {}) {
   if (mod.alt) return { x: round1(x), y: round1(y) };
+  const own = FURNITURE_TYPES[f.type];
+  if (own.pallet) {                       // lava asettuu lähimmän lavapaikan keskelle
+    let best = null, bestD = Math.max(25, 2 * SNAP_PX * pxSize());
+    for (const o of doc.furniture) {
+      if (!FURNITURE_TYPES[o.type].slots) continue;
+      for (const c of slotCenters(o.w, o.h)) {
+        const r = rotatePoint(c.x, c.y, o.rot), d = dist(x, y, o.x + r.x, o.y + r.y);
+        if (d < bestD) { best = { x: o.x + r.x, y: o.y + r.y }; bestD = d; }
+      }
+    }
+    if (best) return best;
+  }
   if (f.rot % 90 !== 0) return { x: snapToGrid(x), y: snapToGrid(y) };
   const turned = f.rot % 180 !== 0, hw = (turned ? f.h : f.w) / 2, hh = (turned ? f.w : f.h) / 2;
   const reach = SNAP_PX * pxSize(), xs = [], ys = [];
@@ -317,7 +338,7 @@ function snapFurniture(f, x, y, mod = {}) {
     if (wy1 - wy0 < 0.5 && near(x - hw, x + hw, wx0, wx1)) ys.push(w.y1 - t, w.y1 + t);
   }
   for (const o of doc.furniture) {
-    if (o.id === f.id || o.type === 'rug' || f.type === 'rug' || o.rot % 90 !== 0) continue;
+    if (o.id === f.id || o.type === 'rug' || f.type === 'rug' || !FURNITURE_TYPES[o.type].floor !== !own.floor || o.rot % 90 !== 0) continue;
     const t = o.rot % 180 !== 0, ow = (t ? o.h : o.w) / 2, oh = (t ? o.w : o.h) / 2;
     if (near(y - hh, y + hh, o.y - oh, o.y + oh)) xs.push(o.x - ow, o.x + ow);
     if (near(x - hw, x + hw, o.x - ow, o.x + ow)) ys.push(o.y - oh, o.y + oh);
@@ -363,7 +384,7 @@ function makePlacement(p) {
     return { id: 'ghost', type: placing.type, wallId: wall.id, pos: q, width: type.width, flipX: false, flipY: side < 0 };
   }
   const type = FURNITURE_TYPES[placing.type];
-  const f = { id: 'ghost', type: placing.type, name: type.name, w: type.w, h: type.h, rot: 0, color: type.color, x: 0, y: 0 };
+  const f = { id: 'ghost', type: placing.type, name: type.caption ? '' : type.name, w: type.w, h: type.h, rot: 0, color: type.color, x: 0, y: 0 };
   if (type.models) f.code = type.initial;
   return Object.assign(f, snapFurniture(f, p.x, p.y, p));
 }
@@ -426,13 +447,18 @@ function addText(p) {
    Kaksi tapaa: paina ja vedä (yksi seinä) tai klikkaa piste kerrallaan
    (ketju jatkuu, kunnes painetaan Esc tai se kohtaa valmiin seinän). */
 
+/** Uusi lattiaviiva luonnoksesta nykyisellä viivatyylillä. */
+const newLine = ({ x1, y1, x2, y2 }) => ({
+  id: newId('l'), x1, y1, x2, y2, width: prefs.lineStyle === 'hazard' ? 10 : 7.5, color: MARK_YELLOW, style: prefs.lineStyle
+});
+
 function startDraft(p) {
-  const s = snapPoint(p, p, { corners: tool === 'dim' });
-  draft = { kind: tool === 'wall' ? 'walls' : 'dims', x1: s.x, y1: s.y, x2: s.x, y2: s.y, chain: false, first: s };
+  const s = snapPoint(p, p, { corners: tool !== 'wall' });
+  draft = { kind: { wall: 'walls', dim: 'dims', line: 'lines' }[tool], x1: s.x, y1: s.y, x2: s.x, y2: s.y, chain: false, first: s };
 }
 
 function updateDraft(p) {
-  const e = snapLineEnd({ x: draft.x1, y: draft.y1 }, p, p, { corners: draft.kind === 'dims' });
+  const e = snapLineEnd({ x: draft.x1, y: draft.y1 }, p, p, { corners: draft.kind !== 'walls' });
   draft.x2 = e.x; draft.y2 = e.y;
 }
 
@@ -452,8 +478,9 @@ function finishDraft(keepGoing) {
   }
   // Ketju päättyy, kun se palaa alkuunsa tai osuu valmiiseen seinään.
   const closed = dist(x2, y2, first.x, first.y) <= JOIN_EPS ||
-    doc.walls.some(w => projectToSegment(x2, y2, w.x1, w.y1, w.x2, w.y2).d <= JOIN_EPS);
-  doc.walls.push({ id: newId('w'), x1, y1, x2, y2, thickness: prefs.wallThickness });
+    (kind === 'walls' && doc.walls.some(w => projectToSegment(x2, y2, w.x1, w.y1, w.x2, w.y2).d <= JOIN_EPS));
+  if (kind === 'lines') doc.lines.push(newLine(draft));
+  else doc.walls.push({ id: newId('w'), x1, y1, x2, y2, thickness: prefs.wallThickness });
   draft = keepGoing && !closed ? { kind, x1: x2, y1: y2, x2, y2, chain: true, first } : null;
   commit();
   return true;
@@ -506,7 +533,7 @@ board.addEventListener('pointerdown', e => {
   }
   if (e.button !== 0 || gesture) return;
 
-  if (tool === 'wall' || tool === 'dim') {
+  if (['wall', 'dim', 'line'].includes(tool)) {
     if (!draft) startDraft(p); else updateDraft(p);
     gesture = { type: 'draw', cx: e.clientX, cy: e.clientY };
     requestRender();
@@ -529,6 +556,10 @@ function startSelectGesture(e, p) {
       const n = handle.slice(-1);
       gesture.refs = new Set(endsAt(item['x' + n], item['y' + n]));
       gesture.base = wallBase();
+    }
+    if (type === 'end' && kind === 'lines') {     // samassa kulmassa kohtaavat viivat seuraavat mukana
+      const n = handle.slice(-1), x = item['x' + n], y = item['y' + n];
+      gesture.joined = doc.lines.flatMap(l => ['1', '2'].filter(m => dist(l['x' + m], l['y' + m], x, y) <= JOIN_EPS).map(m => ({ id: l.id, m })));
     }
     return;
   }
@@ -631,9 +662,10 @@ function dragGesture(e, p) {
         if (dist(q.x, q.y, fixed.x, fixed.y) < 5) return;
         moveEnds(g.refs, q.x - g.orig['x' + n], q.y - g.orig['y' + n], g.base);
       } else {
-        const q = snapLineEnd(fixed, p, p, { corners: true });
+        const joined = g.joined || [{ id: g.id, m: n }];
+        const q = snapLineEnd(fixed, p, p, { corners: true, skip: new Set(joined.map(j => j.id)) });
         if (dist(q.x, q.y, fixed.x, fixed.y) < 2) return;
-        item['x' + n] = q.x; item['y' + n] = q.y;
+        for (const j of joined) { const live = findItem(j.id).item; live['x' + j.m] = q.x; live['y' + j.m] = q.y; }
       }
       break;
     }
@@ -692,7 +724,7 @@ function applyMove(g, dx, dy) {
   if (g.refs) moveEnds(g.refs, dx, dy, g.base);
   for (const { kind, id, orig } of g.items) {
     const live = findItem(id).item;
-    if (kind === 'dims') {
+    if (kind === 'dims' || kind === 'lines') {
       live.x1 = orig.x1 + dx; live.y1 = orig.y1 + dy; live.x2 = orig.x2 + dx; live.y2 = orig.y2 + dy;
     } else if (kind !== 'walls' && kind !== 'openings') {
       live.x = orig.x + dx; live.y = orig.y + dy;
@@ -704,7 +736,7 @@ function resizeFurniture(g, f, p) {
   const [, sx, sy] = g.handle.split(':').map(Number), o = g.orig;
   const a = rotatePoint(-sx * o.w / 2, -sy * o.h / 2, o.rot), anchor = { x: o.x + a.x, y: o.y + a.y };
   const l = rotatePoint(p.x - anchor.x, p.y - anchor.y, -o.rot);
-  const size = v => clamp(p.alt ? Math.round(v) : Math.max(doc.settings.grid, snapToGrid(v)), 5, 2000);
+  const size = v => clamp(p.alt ? Math.round(v) : Math.max(doc.settings.grid, snapToGrid(v)), 5, MAX_ITEM_SIZE);
   if (sx) f.w = size(l.x * sx);
   if (sy) f.h = size(l.y * sy);
   const c = rotatePoint(sx * f.w / 2, sy * f.h / 2, o.rot);
@@ -862,7 +894,7 @@ window.addEventListener('keydown', e => {
     return;
   }
 
-  if (draft?.kind === 'walls') {       // pituuden näppäily kesken piirron
+  if (draft && draft.kind !== 'dims') {       // pituuden näppäily kesken piirron
     if (/^[0-9]$/.test(e.key) || ((e.key === ',' || e.key === '.') && !/[,.]/.test(typedLength))) {
       typedLength = (typedLength + e.key).replace('.', ',').slice(0, 8);
       e.preventDefault(); requestRender(); return;
@@ -896,7 +928,7 @@ window.addEventListener('keydown', e => {
   }
   const shortcuts = {
     v: () => showLibrary(null), p: togglePanels, s: () => setTool('wall'), h: () => setTool('room'), t: () => setTool('text'),
-    m: () => setTool('dim'), o: () => showLibrary('openings'), k: () => showLibrary('furniture'),
+    m: () => setTool('dim'), l: () => startLineTool(prefs.lineStyle), o: () => showLibrary('openings'), k: () => showLibrary('furniture'),
     r: () => selection.length && rotateSelection(e.shiftKey ? -90 : 90),
     delete: deleteSelection, backspace: deleteSelection,
     '+': () => zoomCenter(1.25), '-': () => zoomCenter(0.8), 0: zoomToFit

@@ -93,8 +93,24 @@ function showLibrary(tab) {
 
 /** Avoimen kirjaston painike sulkee kirjaston. */
 function toggleLibrary(tab) {
-  const open = libraryTab === tab && (tool === 'select' || tool === 'place');
+  const open = libraryTab === tab && ['select', 'place', 'line'].includes(tool);
   showLibrary(open ? null : tab);
+}
+
+/** Lattiaviivan piirto annetulla tyylillä. */
+function startLineTool(style) {
+  prefs.lineStyle = style;
+  prefs.library = 'production';
+  savePrefs();
+  libraryTab = 'furniture';
+  setTool('line');
+}
+
+function lineTile(style) {
+  const tile = el('button', { type: 'button', className: 'tile', 'data-type': 'line:' + style, title: `${LINE_STYLES[style]}: klikkaa ja piirrä lattiaan`, onclick: () => startLineTool(style) });
+  tile.innerHTML = `<svg viewBox="0 0 160 60" aria-hidden="true">${markStroke('<path d="M12 46L62 14H148"', style === 'hazard' ? 11 : 8, MARK_YELLOW, style)}</svg>`;
+  tile.append(el('span', {}, LINE_STYLES[style]));
+  return tile;
 }
 
 const THICKNESSES = [['Ulkoseinä', 20], ['Kantava seinä', 15], ['Väliseinä', 10]];
@@ -110,7 +126,7 @@ function libraryTile(kind, type) {
         svg: `<path d="M${-def.width / 2 - 8} -10H${def.width / 2 + 8}V10H${-def.width / 2 - 8}Z" fill="var(--ink)"/>` +
           `<g fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"><rect x="${-def.width / 2}" y="-11" width="${def.width}" height="22" stroke="none"/>${def.draw(def.width, 20)}</g>` }
     : { box: `-4 -4 ${def.w + 8} ${def.h + 8}`,
-        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${def.draw(def.w, def.h)}</g>` };
+        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${def.draw(def.w, def.h, def.color)}</g>` };
   tile.innerHTML = `<svg viewBox="${art.box}" aria-hidden="true">${art.svg}</svg>`;
   // Pehmeä tavuviiva yhdyssanan saumaan, jotta pitkä nimi katkeaa siististi.
   tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli)/gu, '$1\u00ad')));
@@ -154,7 +170,7 @@ function refreshLibrary() {
           onclick: () => { prefs.library = id; savePrefs(); setTool('select'); } }, l.name))));
       if (library.note) box_.append(el('p', { className: 'note' }, library.note));
       for (const [name, types] of library.groups) {
-        box_.append(el('h2', {}, name), el('div', { className: 'tiles' }, types.map(t => libraryTile('furniture', t))));
+        box_.append(el('h2', {}, name), el('div', { className: 'tiles' }, types.map(t => (t.startsWith('line:') ? lineTile(t.slice(5)) : libraryTile('furniture', t)))));
       }
     }
     box_.scrollTop = 0; box_.scrollLeft = 0;
@@ -167,11 +183,12 @@ function refreshLibrary() {
   for (const b of $('tools').querySelectorAll('[data-tool]')) {
     const id = b.dataset.tool;
     const on = tool === 'place' ? id === placing.kind
+      : tool === 'line' ? id === 'furniture'
       : tool === 'select' && libraryTab ? id === libraryTab : id === tool;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
   }
-  for (const t of $('library').querySelectorAll('.tile')) t.classList.toggle('on', tool === 'place' && placing.type === t.dataset.type);
+  for (const t of $('library').querySelectorAll('.tile')) t.classList.toggle('on', t.dataset.type === (tool === 'line' ? 'line:' + prefs.lineStyle : tool === 'place' && placing.type));
 }
 
 /* ---------- Lomakekentät ---------- */
@@ -232,7 +249,7 @@ const info = (name, value) => el('div', { className: 'info' }, el('span', {}, na
 
 /* ---------- Ominaisuuspaneeli ---------- */
 
-const KIND_NAMES = { walls: 'Seinä', rooms: 'Huone', texts: 'Muistiinpano', dims: 'Mittajana' };
+const KIND_NAMES = { walls: 'Seinä', rooms: 'Huone', texts: 'Muistiinpano', dims: 'Mittajana', lines: 'Lattiaviiva' };
 const ROOM_NAMES = ['Olohuone', 'Keittiö', 'Makuuhuone', 'Kylpyhuone', 'WC', 'Sauna', 'Eteinen', 'Työhuone', 'Vaatehuone', 'Kodinhoitohuone', 'Varasto', 'Tekninen tila'];
 
 /** Muutos kohteeseen: haetaan elävä olio, koska kumoaminen vaihtaa olioita. */
@@ -286,18 +303,18 @@ function panelContent() {
         iconButton('flipX', 'Vaihda kätisyys', () => set('flipX')(!item.flipX)), iconButton('flipY', 'Vaihda puoli', () => set('flipY')(!item.flipY))));
     }
   } else if (kind === 'furniture') {
-    const { models, note } = FURNITURE_TYPES[item.type], model = modelOf(item);
-    out.push(textField('name', 'Nimi', item.name, set('name')));
+    const { models, note, generic, caption, colors } = FURNITURE_TYPES[item.type], model = modelOf(item);
+    out.push(textField('name', caption ? 'Nimi, näkyy piirustuksessa' : 'Nimi', item.name, set('name')));
     if (models) {
       const options = models.map(m => [m.code, m.label]);
-      if (!model) options.unshift(['', 'Oma koko, ei tuotekoodia']);
+      if (!model) options.unshift(['', generic ? 'Oma koko' : 'Oma koko, ei tuotekoodia']);
       out.push(selectField('Malli, leveys × syvyys mm', options, model ? model.code : '', change(id, applyModel)));
-      if (model) out.push(info('Tuotekoodi', model.code));
-      if (note) out.push(el('p', { className: 'note' }, note));
+      if (model && !generic) out.push(info('Tuotekoodi', model.code));
     }
-    out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, 2000, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, 2000, set('h'))),
+    if (note) out.push(el('p', { className: 'note' }, note));
+    out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, MAX_ITEM_SIZE, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, MAX_ITEM_SIZE, set('h'))),
       numberField('rot', 'Kiertokulma', item.rot, '°', -360, 360, change(id, (o, v) => { o.rot = (v + 360) % 360; })),
-      colorField(item.color, FURNITURE_COLORS, set('color')),
+      colorField(item.color, colors || FURNITURE_COLORS, set('color')),
       el('div', { className: 'actions' }, iconButton('front', 'Eteen', () => restack(id, true), 'Tuo päällimmäiseksi'), iconButton('back', 'Taakse', () => restack(id, false), 'Vie alimmaiseksi')));
   } else if (kind === 'rooms') {
     const face = faceAt(item.x, item.y);
@@ -311,6 +328,12 @@ function panelContent() {
     out.push(textField('text', 'Teksti', item.text, change(id, (o, v) => {
       if (v.trim()) o.text = v; else doc.texts = doc.texts.filter(t => t.id !== id);
     }), { multiline: true, max: 1000 }), numberField('size', 'Tekstin korkeus piirustuksessa', item.size, 'cm', 5, 200, set('size')));
+  } else if (kind === 'lines') {
+    out.push(numberField('length', 'Pituus', wallLength(item), 'cm', 5, 100000, change(id, (l, v) => {
+      const d = wallDir(l);
+      l.x2 = l.x1 + d.x * v; l.y2 = l.y1 + d.y * v;
+    })), numberField('lineWidth', 'Viivan leveys', item.width, 'cm', 1, 50, set('width')),
+    selectField('Tyyli', Object.entries(LINE_STYLES), item.style, set('style')), colorField(item.color, MARK_COLORS, set('color')));
   } else if (kind === 'dims') {
     out.push(info('Pituus', formatLength(dist(item.x1, item.y1, item.x2, item.y2))),
       numberField('offset', 'Etäisyys mitattavasta', item.offset, 'cm', -5000, 5000, set('offset')));
@@ -381,7 +404,7 @@ function buildViewMenu() {
     el('input', { type: 'checkbox', checked: prefs[key], onchange: e => { prefs[key] = e.target.checked; savePrefs(); requestRender(); } }), name);
   $('view-menu').replaceChildren(
     toggle('showGrid', 'Ruudukko'), toggle('showDims', 'Mitat'), toggle('showAreas', 'Pinta-alat'),
-    toggle('showFurniture', 'Kalusteet'), toggle('showNames', 'Kalusteiden nimet'), el('hr'),
+    toggle('showFurniture', 'Kalusteet'), toggle('showFloor', 'Lattiamerkinnät'), toggle('showNames', 'Kalusteiden nimet'), el('hr'),
     selectField('Ruudun koko', GRID_SIZES.map(g => [g, `${g} cm`]), doc.settings.grid, v => { doc.settings.grid = Number(v); commit(); }),
     selectField('Mittayksikkö', [['m', 'Metrit (3,45 m)'], ['cm', 'Senttimetrit (345 cm)']], doc.settings.unit, v => { doc.settings.unit = v; commit(); }),
     selectField('Seinämitat', [['faces', 'Sisä- ja ulkomitat'], ['center', 'Seinien keskilinjat']], prefs.dimMode, v => { prefs.dimMode = v; savePrefs(); requestRender(); }),
@@ -418,7 +441,7 @@ function exportOptions() {
   const f = $('dialog-export').querySelector('form').elements;
   return {
     format: f.format.value, size: Number(f.size.value), scale: Number(f.scale.value),
-    dims: f.dims.checked, areas: f.areas.checked, furniture: f.furniture.checked, grid: f.grid.checked, title: f.title.checked
+    dims: f.dims.checked, areas: f.areas.checked, furniture: f.furniture.checked, floor: f.floor.checked, grid: f.grid.checked, title: f.title.checked
   };
 }
 
@@ -459,6 +482,7 @@ const HINTS = {
   select: 'Klikkaa valitaksesi, raahaa siirtääksesi. Shift + klikkaus valitsee useita. Välilyönti + raahaus siirtää näkymää.',
   wall: 'Vedä seinä tai klikkaa kulma kerrallaan. Shift lukitsee 45° välein, Esc lopettaa.',
   drawing: 'Kirjoita tarkka pituus ja paina Enter. Shift lukitsee suunnan, Esc lopettaa.',
+  line: 'Vedä viiva tai klikkaa kulma kerrallaan. Tarttuu ruudukkoon, seinien kulmiin ja toisiin viivoihin. Esc lopettaa.',
   room: 'Klikkaa suljettua aluetta antaaksesi huoneelle nimen.',
   dim: 'Vedä mittajana pisteestä toiseen. Tarttuu seinien kulmiin, Alt ohittaa tarttumisen.',
   text: 'Klikkaa paikkaa, johon muistiinpano tulee.',
@@ -467,7 +491,7 @@ const HINTS = {
 };
 
 function updateStatus() {
-  $('hint').textContent = HINTS[tool === 'place' ? placing.kind : draft?.kind === 'walls' ? 'drawing' : tool];
+  $('hint').textContent = HINTS[tool === 'place' ? placing.kind : draft && draft.kind !== 'dims' ? 'drawing' : tool];
   $('coords').textContent = pointer ? `x ${formatLength(pointer.x)}   y ${formatLength(pointer.y)}` : '';
   $('zoom-value').textContent = `${Math.round(view.zoom * 100)} %`;
   const { left, right } = panelInsets();

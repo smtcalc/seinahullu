@@ -20,6 +20,7 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | `js/geometry.js` | Seinien liitokset, huoneiden tunnistus ja pinta-alat |
 | `js/catalog.js` | Ovet, ikkunat, kalusteet ja esimerkkisuunnitelma |
 | `js/treston.js` | Treston ESD -kalusteet: mallit, mitat ja tuotekoodit |
+| `js/production.js` | Tuotantotilan merkinnät: lattiaviivat, alueet, lavat ja trukit |
 | `js/render.js` | Suunnitelma → SVG (näyttö, vienti ja tulostus) |
 | `js/editor.js` | Työkalut, tarttuminen, hiiri, kosketus ja näppäimistö |
 | `js/export.js` | JSON-, PNG- ja SVG-tiedostot sekä tulostus |
@@ -37,9 +38,10 @@ Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 - `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color` ja Treston-tuotteilla `code`
 - `texts`: `x, y, text, size`
 - `dims`: `x1, y1, x2, y2` ja sivusiirtymä `offset`
+- `lines`: lattiaviiva `x1, y1, x2, y2`, `width`, `color` ja `style` (`solid`, `dashed`, `hazard`)
 
 ## Pikanäppäimet
 
-V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, T muistiinpano, P pienennä paneelit, R käännä,
+V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, L lattiaviiva, T muistiinpano, P pienennä paneelit, R käännä,
 Ctrl+Z / Ctrl+Y kumoa ja tee uudelleen, Ctrl+D kopioi, Delete poista, nuolet siirrä (Shift = 1 cm),
 0 sovita näkyviin, Shift lukitsee suunnan, Alt ohittaa tarttumisen.

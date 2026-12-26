@@ -36,7 +36,7 @@ function label(x, y, text, size, color, theme, { rot = 0, weight = 400, anchor =
  * @param {object} o
  *   px      yhden näyttöpikselin koko senttimetreinä; tekstien vähimmäiskoko määräytyy siitä
  *   theme   väriteema
- *   layers  { showDims, showAreas, showFurniture, showNames, dimMode }
+ *   layers  { showDims, showAreas, showFurniture, showFloor, showNames, dimMode }
  *   editing lisää näkymättömät osuma-alueet hiirtä varten
  */
 function renderScene({ px, theme, layers, editing = false }) {
@@ -52,16 +52,23 @@ function renderScene({ px, theme, layers, editing = false }) {
       `fill-opacity="${theme.roomOpacity}" fill-rule="evenodd"/>`);
   }
 
-  /* Kalusteet. Matot alimmaksi, muuten lisäysjärjestyksessä. */
-  if (layers.showFurniture) {
-    const sorted = [...doc.furniture].sort((a, b) => (b.type === 'rug') - (a.type === 'rug'));
-    for (const f of sorted) {
+  /* Kalusteet. Lattiamerkinnät alimmaksi, sitten matot, muuten lisäysjärjestyksessä. */
+  const level = f => (FURNITURE_TYPES[f.type].floor ? 0 : f.type === 'rug' ? 1 : 2);
+  const visible = doc.furniture.filter(f => (level(f) === 0 ? layers.showFloor : layers.showFurniture)).sort((a, b) => level(a) - level(b));
+  const drawFurniture = items => {
+    for (const f of items) {
+      const type = FURNITURE_TYPES[f.type];
       out.push(`<g data-id="${f.id}" transform="translate(${n2(f.x)} ${n2(f.y)}) rotate(${n2(f.rot)}) translate(${n2(-f.w / 2)} ${n2(-f.h / 2)})" ` +
         `fill="${f.color}" stroke="#39434d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">` +
-        (editing ? `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="transparent" stroke="none"/>` : '') +
-        FURNITURE_TYPES[f.type].draw(f.w, f.h) + '</g>');
+        (!editing ? '' : type.edgeHit
+          ? `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="none" stroke="transparent" stroke-width="${n2(Math.max(20, 16 * px))}"/><g pointer-events="none">`
+          : `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="transparent" stroke="none"/><g>`) +
+        type.draw(f.w, f.h, f.color) + (editing ? '</g></g>' : '</g>'));
     }
-  }
+  };
+  drawFurniture(visible.filter(f => level(f) === 0));
+  if (layers.showFloor) for (const l of doc.lines) out.push(floorLineSvg(l, px, editing));
+  drawFurniture(visible.filter(f => level(f) > 0));
 
   /* Seinät yhtenä polkuna, jolloin kulmiin ei jää näkyviä saumoja. */
   out.push(`<path fill="${theme.wall}" d="${geo.wallShapes.map(s => pathOf(s.points)).join('')}"/>`);
@@ -81,8 +88,11 @@ function renderScene({ px, theme, layers, editing = false }) {
   }
 
   /* Kalusteiden nimet */
-  if (layers.showNames && layers.showFurniture) {
-    for (const f of doc.furniture) if (f.name) out.push(label(f.x, f.y, f.name, smallSize, theme.ink, theme));
+  for (const f of visible) {
+    const { caption } = FURNITURE_TYPES[f.type];     // aluemerkinnän nimi näkyy aina
+    // Nimi yläreunaan, jotta alueella olevat tavarat eivät jää sen alle.
+    const y = caption ? Math.min(f.y, Math.min(...itemPoints('furniture', f).map(p => p.y)) + nameSize * 0.9 + 12) : f.y;
+    if (f.name && (caption || layers.showNames)) out.push(label(f.x, y, f.name, caption ? nameSize * 0.9 : smallSize, theme.ink, theme, { weight: caption ? 600 : 400 }));
   }
 
   /* Huoneiden nimet ja pinta-alat */
@@ -157,6 +167,7 @@ function wallDimensions(geo, mode, size, px, theme) {
       const off = size * 0.75 + 2 * px;
       const x = (s.p.x + s.q.x) / 2 - s.d.y * off, y = (s.p.y + s.q.y) / 2 + s.d.x * off;
       return doc.furniture.some(f => {
+        if (FURNITURE_TYPES[f.type].floor) return false;
         const l = rotatePoint(x - f.x, y - f.y, -f.rot);
         return Math.abs(l.x) < f.w / 2 + size && Math.abs(l.y) < f.h / 2 + size;
       });
@@ -214,8 +225,8 @@ function renderGrid(x, y, w, h, px, theme, idPrefix) {
 
 /** Kohteen neljä nurkkaa tai päätepisteet rajojen laskentaan. */
 function itemPoints(kind, o) {
-  if (kind === 'walls') {
-    const d = wallDir(o), h = o.thickness / 2;
+  if (kind === 'walls' || kind === 'lines') {
+    const d = wallDir(o), h = (kind === 'walls' ? o.thickness : o.width) / 2;
     return [[o.x1, o.y1], [o.x2, o.y2]].flatMap(([x, y]) =>
       [{ x: x - d.y * h, y: y + d.x * h }, { x: x + d.y * h, y: y - d.x * h }]);
   }
@@ -244,9 +255,9 @@ function itemPoints(kind, o) {
   return [{ x: o.x - 40, y: o.y - 20 }, { x: o.x + 40, y: o.y - 20 }, { x: o.x + 40, y: o.y + 20 }, { x: o.x - 40, y: o.y + 20 }];
 }
 
-/** Koko suunnitelman rajat, tai null jos suunnitelma on tyhjä. */
-function docBounds(kinds = KINDS) {
-  const pts = kinds.flatMap(kind => doc[kind].flatMap(o => itemPoints(kind, o)));
+/** Suunnitelman rajat, tai null jos mitään ei ole. include rajaa mukaan laskettavat kohteet. */
+function docBounds(include = () => true) {
+  const pts = KINDS.flatMap(kind => doc[kind].filter(o => include(kind, o)).flatMap(o => itemPoints(kind, o)));
   if (!pts.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }

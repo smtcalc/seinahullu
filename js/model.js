@@ -11,9 +11,11 @@
    furniture  kaluste = keskipiste, leveys, pituus ja kiertokulma asteina
    texts      muistiinpano
    dims       mittajana; offset = janan sivusiirtymä mitattavista pisteistä
+   lines      lattiaviiva = päätepisteet, leveys, väri ja tyyli
    ========================================================================== */
 
-const KINDS = ['walls', 'openings', 'rooms', 'furniture', 'texts', 'dims'];
+const KINDS = ['walls', 'openings', 'rooms', 'furniture', 'texts', 'dims', 'lines'];
+const MAX_ITEM_SIZE = 10000;     // kalusteen tai aluemerkinnän suurin sivu, cm
 const STORAGE_DOC = 'seinahullu.projekti';
 const STORAGE_PREFS = 'seinahullu.asetukset';
 const HISTORY_LIMIT = 100;
@@ -31,7 +33,7 @@ function emptyDoc() {
   return {
     format: 'seinahullu', version: 1, name: 'Nimetön pohjapiirustus',
     settings: { grid: 10, unit: 'm' },
-    walls: [], openings: [], rooms: [], furniture: [], texts: [], dims: []
+    walls: [], openings: [], rooms: [], furniture: [], texts: [], dims: [], lines: []
   };
 }
 
@@ -95,7 +97,7 @@ function normalizeDoc(raw) {
     const code = type.models?.some(m => m.code === f.code) ? { code: f.code } : {};
     doc.furniture.push({
       id: id(f.id, 'f'), type: f.type, name: str(f.name, type.name, 60), x: num(f.x, 0), y: num(f.y, 0),
-      w: num(f.w, type.w, 5, 2000), h: num(f.h, type.h, 5, 2000),
+      w: num(f.w, type.w, 5, MAX_ITEM_SIZE), h: num(f.h, type.h, 5, MAX_ITEM_SIZE),
       rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color), ...code
     });
   }
@@ -109,6 +111,13 @@ function normalizeDoc(raw) {
     doc.dims.push({
       id: id(d.id, 'd'), x1: num(d.x1, 0), y1: num(d.y1, 0), x2: num(d.x2, 0), y2: num(d.y2, 0),
       offset: num(d.offset, 0, -5000, 5000)
+    });
+  }
+  for (const l of list('lines')) {
+    doc.lines.push({
+      id: id(l.id, 'l'), x1: num(l.x1, 0), y1: num(l.y1, 0), x2: num(l.x2, 0), y2: num(l.y2, 0),
+      width: num(l.width, 7.5, 1, 50), color: color(l.color, MARK_YELLOW),
+      style: typeof l.style === 'string' && Object.hasOwn(LINE_STYLES, l.style) ? l.style : 'solid'
     });
   }
   return doc;
@@ -125,7 +134,7 @@ const history_ = { past: [], future: [], current: '' };
 /** Näyttöasetukset. Eivät kuulu projektiin eivätkä kumoamishistoriaan. */
 const prefs = {
   theme: 'light', showGrid: true, showDims: true, showAreas: true,
-  showFurniture: true, showNames: false, dimMode: 'faces', wallThickness: 20, library: 'home',
+  showFurniture: true, showNames: false, showFloor: true, dimMode: 'faces', wallThickness: 20, library: 'home', lineStyle: 'solid',
   toolsCompact: false, propsOpen: true, roomsOpen: false
 };
 

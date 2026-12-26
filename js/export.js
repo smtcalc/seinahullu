@@ -49,11 +49,15 @@ fileInput.addEventListener('change', async () => {
  */
 function buildExport(options, px) {
   const theme = THEMES.light;
-  const kinds = KINDS.filter(k => (options.furniture || k !== 'furniture') && (options.dims || k !== 'dims'));
-  const b = docBounds(kinds) || { x: 0, y: 0, w: 100, h: 100 };
+  const shown = (kind, o) => {
+    if (kind === 'dims') return options.dims;
+    if (kind === 'lines') return options.floor;
+    return kind !== 'furniture' || (FURNITURE_TYPES[o.type].floor ? options.floor : options.furniture);
+  };
+  const b = docBounds(shown) || { x: 0, y: 0, w: 100, h: 100 };
   const pad = 32 * px, footer = options.title ? 46 * px : 0;
   const v = { x: b.x - pad, y: b.y - pad, w: Math.max(b.w + 2 * pad, options.title ? 420 * px : 0), h: b.h + 2 * pad + footer };
-  const layers = { showDims: options.dims, showAreas: options.areas, showFurniture: options.furniture, showNames: prefs.showNames, dimMode: prefs.dimMode };
+  const layers = { showDims: options.dims, showAreas: options.areas, showFurniture: options.furniture, showFloor: options.floor, showNames: prefs.showNames, dimMode: prefs.dimMode };
   const body = `<rect x="${n2(v.x)}" y="${n2(v.y)}" width="${n2(v.w)}" height="${n2(v.h)}" fill="${theme.paper}"/>` +
     (options.grid ? renderGrid(v.x, v.y, v.w, v.h, px, theme, 'e-') : '') +
     renderScene({ px, theme, layers }) +
@@ -146,7 +150,7 @@ function printPlan(options, scale) {
 // Selaimen oma tulostuskomento (Ctrl+P) toimii samoin kuin Tulosta-painike.
 window.addEventListener('beforeprint', () => {
   if (!printArea.firstChild) {
-    preparePrint({ dims: prefs.showDims, areas: prefs.showAreas, furniture: prefs.showFurniture, grid: false, title: true }, 0);
+    preparePrint({ dims: prefs.showDims, areas: prefs.showAreas, furniture: prefs.showFurniture, floor: prefs.showFloor, grid: false, title: true }, 0);
   }
 });
 window.addEventListener('afterprint', () => { printArea.replaceChildren(); });
