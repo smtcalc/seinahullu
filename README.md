@@ -15,6 +15,9 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | Tiedosto | Sisältö |
 | --- | --- |
 | `index.html` | Sivun runko ja valintaikkunat |
+| `ohje.html`, `smt-linjan-layout.html` | Käyttöohje ja artikkeli, tyylit tiedostossa `css/sivu.css` |
+| `kuvat/`, `esimerkit/` | Artikkelin piirustus, linkkien jakokuva ja ladattava esimerkkiprojekti |
+| `robots.txt`, `sitemap.xml` | Hakukoneille. Lisää uusi sivu myös sivukarttaan |
 | `css/style.css` | Ulkoasu, teemat, mobiili ja tulostus |
 | `js/model.js` | Tietomalli, tiedoston tarkistus, kumoaminen, välitallennus |
 | `js/geometry.js` | Seinien liitokset, huoneiden tunnistus ja pinta-alat |

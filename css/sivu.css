@@ -1,0 +1,42 @@
+/* Seinähullu – tekstisivut (ohje ja artikkelit). Työkalun oma ulkoasu on tiedostossa style.css. */
+
+:root { --paper: #fff; --ink: #20262e; --muted: #5a6571; --line: #dde2e7; --soft: #f5f7f8; --tape: #ffd21f; --accent: #1257b8; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #181d23; --ink: #e8ecf0; --muted: #a3aeb9; --line: #38424d; --soft: #20262e; --accent: #8bb9ff; color-scheme: dark; }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.62 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: var(--ink); background: var(--paper); }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px max(20px, calc((100% - 1040px) / 2)); border-bottom: 1px solid var(--line); font-size: 15px; }
+.top .brand { display: flex; align-items: center; gap: 9px; margin-right: auto; color: inherit; font-size: 17px; font-weight: 750; letter-spacing: -.02em; text-decoration: none; }
+.top a:not(.brand, .cta) { color: inherit; }
+.cta { display: inline-block; padding: 8px 16px; border-radius: 6px; background: var(--tape); color: #20262e; font-weight: 650; text-decoration: none; }
+.cta:hover { filter: brightness(.95); }
+
+main { max-width: 1080px; margin: 0 auto; padding: 44px 20px 64px; }
+main > * { max-width: 68ch; }
+main > figure { max-width: none; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+h1 { margin: 0 0 18px; font-size: clamp(30px, 5vw, 44px); font-weight: 750; }
+h2 { margin: 52px 0 12px; font-size: 26px; }
+h3 { margin: 28px 0 6px; font-size: 18px; }
+p, ul, ol { margin: 0 0 16px; text-wrap: pretty; }
+ul, ol { padding-left: 1.3em; }
+li { margin-bottom: 6px; }
+.lead { font-size: 20px; line-height: 1.5; color: var(--muted); }
+figure { margin: 32px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+figcaption, .small { margin-top: 10px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+figcaption { max-width: 80ch; }
+kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--soft); font: inherit; font-size: .88em; white-space: nowrap; }
+.table { max-width: 780px; overflow-x: auto; margin-bottom: 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; }
+th, td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 650; }
+
+.bottom { padding: 22px max(20px, calc((100% - 1040px) / 2)); border-top: 1px solid var(--line); font-size: 14.5px; color: var(--muted); }
+.bottom p { margin: 0 0 6px; }
+@media print { .top, .bottom, .cta { display: none; } }

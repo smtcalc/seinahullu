@@ -6,12 +6,25 @@
   <!-- Selain estää itse kaikki yhteydet muualle: sivu ei voi lähettää suunnitelmia eteenpäin. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Seinähullu – ilmainen pohjapiirustustyökalu</title>
-  <meta name="description" content="Piirrä pohjapiirustus suoraan selaimessa. Seinät mitoilla, ovet, ikkunat, kalusteet ja huonepinta-alat. Ilmainen, ei kirjautumista, suunnitelmat pysyvät omalla laitteellasi.">
+  <title>Seinähullu – ilmainen pohjapiirustusohjelma selaimessa</title>
+  <meta name="description" content="Piirrä pohjapiirustus ilmaiseksi suoraan selaimessa, ilman kirjautumista. Tarkat mitat, pinta-alat ja kalusteet kotiin sekä koneet ja ESD-kalusteet tuotantotilaan.">
   <link rel="canonical" href="https://seinahullu.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Seinähullu">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:title" content="Seinähullu – ilmainen pohjapiirustusohjelma selaimessa">
+  <meta property="og:description" content="Piirrä pohjapiirustus ilmaiseksi suoraan selaimessa, ilman kirjautumista. Tarkat mitat, pinta-alat ja kalusteet kotiin sekä koneet ja ESD-kalusteet tuotantotilaan.">
+  <meta property="og:url" content="https://seinahullu.com/">
+  <meta property="og:image" content="https://seinahullu.com/kuvat/jako.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Seinähullulla piirretty SMT-linjan pohjapiirustus">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <style id="page-style"></style>
+  <!-- Hakukoneille. Pelkkää tietoa: selain ei suorita tätä, joten CSP ei estä sitä. -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Seinähullu", "url": "https://seinahullu.com/", "description": "Piirrä pohjapiirustus ilmaiseksi suoraan selaimessa, ilman kirjautumista. Tarkat mitat, pinta-alat ja kalusteet kotiin sekä koneet ja ESD-kalusteet tuotantotilaan.", "inLanguage": "fi", "applicationCategory": "DesignApplication", "operatingSystem": "Any", "browserRequirements": "JavaScript", "image": "https://seinahullu.com/kuvat/jako.png", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head>
 <body>
 
@@ -25,6 +38,7 @@
   </div>
   <div class="group">
     <button id="btn-view" data-icon="layers" aria-haspopup="true" aria-expanded="false" title="Ruudukon, mittojen ja tasojen näkyvyys"><span>Näkymä</span></button>
+    <a class="help" href="ohje.html" target="_blank" rel="noopener" title="Ohje (avautuu uuteen välilehteen)" aria-label="Ohje">?</a>
   </div>
   <div class="group">
     <button id="btn-open" data-icon="open" title="Avaa projekti .json-tiedostosta (Ctrl+O)"><span>Avaa</span></button>
@@ -48,6 +62,7 @@
       <h2>Aloita ulkoseinistä</h2>
       <p>Vedä hiirellä seinä tai klikkaa kulma kerrallaan. Kun viimeinen seinä palaa alkupisteeseen, huone on valmis ja pinta-ala näkyy heti.</p>
       <button id="btn-sample">Avaa esimerkkikaksio</button>
+      <p class="links">Ilmainen pohjapiirustusohjelma kotiin ja tuotantotilaan.<br><a href="ohje.html">Käyttöohje</a> <a href="smt-linjan-layout.html">SMT-linjan layout</a></p>
     </div>
     <div class="zoom" role="group" aria-label="Zoomaus">
       <button id="zoom-out" data-icon="minus" title="Loitonna (−)" aria-label="Loitonna"></button>
@@ -116,7 +131,7 @@
 
 <input type="file" id="file-input" accept=".json,application/json" hidden>
 <div id="print-area"></div>
-<noscript>Seinähullu tarvitsee toimiakseen JavaScriptin.</noscript>
+<noscript>Seinähullu tarvitsee toimiakseen JavaScriptin. <a href="ohje.html">Lue käyttöohje</a></noscript>
 
 <!-- Tavalliset skriptit moduulien sijaan, jotta sivu toimii myös suoraan levyltä avattuna.
      Järjestyksellä on väliä: kukin tiedosto käyttää aiempien määrittelyjä. -->

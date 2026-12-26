@@ -1,0 +1,514 @@
+{
+ "format": "seinahullu",
+ "version": 1,
+ "name": "SMT-linja, esimerkki",
+ "settings": {
+  "grid": 10,
+  "unit": "m"
+ },
+ "walls": [
+  {
+   "id": "w1",
+   "x1": 0,
+   "y1": 0,
+   "x2": 2000,
+   "y2": 0,
+   "thickness": 20
+  },
+  {
+   "id": "w2",
+   "x1": 2000,
+   "y1": 0,
+   "x2": 2000,
+   "y2": 1050,
+   "thickness": 20
+  },
+  {
+   "id": "w3",
+   "x1": 2000,
+   "y1": 1050,
+   "x2": 0,
+   "y2": 1050,
+   "thickness": 20
+  },
+  {
+   "id": "w4",
+   "x1": 0,
+   "y1": 1050,
+   "x2": 0,
+   "y2": 0,
+   "thickness": 20
+  }
+ ],
+ "openings": [
+  {
+   "id": "o1",
+   "type": "doubleDoor",
+   "wallId": "w4",
+   "pos": 460,
+   "width": 180,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "id": "o2",
+   "type": "door",
+   "wallId": "w2",
+   "pos": 590,
+   "width": 100,
+   "flipX": false,
+   "flipY": false
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "SMT-tuotanto",
+   "x": 700,
+   "y": 730,
+   "color": "#ffffff"
+  }
+ ],
+ "furniture": [
+  {
+   "id": "k1",
+   "type": "mcAutoLoader",
+   "name": "Automaattisyöttäjä",
+   "x": 261.29999999999995,
+   "y": 280,
+   "w": 134,
+   "h": 137,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "Automatic Loader"
+  },
+  {
+   "id": "k2",
+   "type": "customMachine",
+   "name": "Pastapainokone",
+   "x": 403.29999999999995,
+   "y": 269.4,
+   "w": 150,
+   "h": 150,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "shape": "rect",
+   "flow": "right",
+   "service": {
+    "front": 80,
+    "back": 60
+   }
+  },
+  {
+   "id": "k3",
+   "type": "mcEDStation",
+   "name": "Linjatyöpiste",
+   "x": 538.3,
+   "y": 236.9,
+   "w": 120,
+   "h": 90,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "ED1200"
+  },
+  {
+   "id": "k4",
+   "type": "mcA40",
+   "name": "Mycronic MYPro A40",
+   "x": 738.75,
+   "y": 251.7,
+   "w": 280.9,
+   "h": 163.2,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "A40DX/SX-13",
+   "service": {
+    "front": 120,
+    "back": 80
+   }
+  },
+  {
+   "id": "k5",
+   "type": "mcRS2",
+   "name": "Juki RS-2",
+   "x": 954.1999999999999,
+   "y": 252,
+   "w": 150,
+   "h": 168.6,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "RS-2",
+   "service": {
+    "front": 120,
+    "back": 80
+   }
+  },
+  {
+   "id": "k6",
+   "type": "mcEDStation",
+   "name": "Linjatyöpiste",
+   "x": 1089.2,
+   "y": 236.9,
+   "w": 120,
+   "h": 90,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "ED1200"
+  },
+  {
+   "id": "k7",
+   "type": "mcReflow",
+   "name": "Juki RS-II reflow-uuni",
+   "x": 1360.45,
+   "y": 252.5,
+   "w": 422.5,
+   "h": 132,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "RS600II",
+   "service": {
+    "front": 80,
+    "back": 80
+   }
+  },
+  {
+   "id": "k8",
+   "type": "mcZenith",
+   "name": "Koh Young Zenith 2",
+   "x": 1621.7,
+   "y": 249.6,
+   "w": 100,
+   "h": 153,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "L, yksi rata",
+   "service": {
+    "front": 80,
+    "back": 60
+   }
+  },
+  {
+   "id": "k9",
+   "type": "mcAutoUnloader",
+   "name": "Automaattipurkaja",
+   "x": 1738.7,
+   "y": 280,
+   "w": 134,
+   "h": 137,
+   "rot": 0,
+   "color": "#e3e8eb",
+   "code": "Automatic Unloader"
+  },
+  {
+   "id": "k10",
+   "type": "walkway",
+   "name": "Kulkuväylä",
+   "x": 990,
+   "y": 590,
+   "w": 120,
+   "h": 1960,
+   "rot": 90,
+   "color": "#f5b800"
+  },
+  {
+   "id": "k10",
+   "type": "walkway",
+   "name": "Kulkuväylä",
+   "x": 990,
+   "y": 590,
+   "w": 120,
+   "h": 1960,
+   "rot": 90,
+   "color": "#f5b800"
+  },
+  {
+   "id": "k11",
+   "type": "mcUF3600",
+   "name": "Essegi UltraFlex 3600",
+   "x": 250,
+   "y": 850,
+   "w": 257,
+   "h": 167,
+   "rot": 180,
+   "color": "#e3e8eb",
+   "code": "UltraFlex 3600"
+  },
+  {
+   "id": "k11",
+   "type": "mcUF3600",
+   "name": "Essegi UltraFlex 3600",
+   "x": 250,
+   "y": 850,
+   "w": 257,
+   "h": 167,
+   "rot": 180,
+   "color": "#e3e8eb",
+   "code": "UltraFlex 3600"
+  },
+  {
+   "id": "k12",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 790,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k12",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 790,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k13",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 790,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k13",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 790,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k14",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1010,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k14",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1010,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k15",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1010,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k15",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1010,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k16",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1230,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k16",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1230,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k17",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1230,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k17",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1230,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k18",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1450,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k18",
+   "type": "trConceptErgo",
+   "name": "Concept Ergo",
+   "x": 1450,
+   "y": 980,
+   "w": 150,
+   "h": 75,
+   "rot": 180,
+   "color": "#dadfdf",
+   "code": "CE15075EL-49"
+  },
+  {
+   "id": "k19",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1450,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k19",
+   "type": "trErgo",
+   "name": "Tuoli",
+   "x": 1450,
+   "y": 900,
+   "w": 46,
+   "h": 47,
+   "rot": 0,
+   "color": "#8d98a3",
+   "code": "C30BL-ESD"
+  },
+  {
+   "id": "k20",
+   "type": "trRRT",
+   "name": "Kelavaunu",
+   "x": 500,
+   "y": 800,
+   "w": 110,
+   "h": 53,
+   "rot": 0,
+   "color": "#dadfdf",
+   "code": "RRT ESD"
+  },
+  {
+   "id": "k20",
+   "type": "trRRT",
+   "name": "Kelavaunu",
+   "x": 500,
+   "y": 800,
+   "w": 110,
+   "h": 53,
+   "rot": 0,
+   "color": "#dadfdf",
+   "code": "RRT ESD"
+  },
+  {
+   "id": "k21",
+   "type": "trRRT",
+   "name": "Kelavaunu",
+   "x": 500,
+   "y": 880,
+   "w": 110,
+   "h": 53,
+   "rot": 0,
+   "color": "#dadfdf",
+   "code": "RRT ESD"
+  },
+  {
+   "id": "k21",
+   "type": "trRRT",
+   "name": "Kelavaunu",
+   "x": 500,
+   "y": 880,
+   "w": 110,
+   "h": 53,
+   "rot": 0,
+   "color": "#dadfdf",
+   "code": "RRT ESD"
+  },
+  {
+   "id": "k22",
+   "type": "palletRow",
+   "name": "Lavapaikkarivi",
+   "x": 1755,
+   "y": 960,
+   "w": 360,
+   "h": 130,
+   "rot": 0,
+   "color": "#f5b800"
+  },
+  {
+   "id": "k22",
+   "type": "palletRow",
+   "name": "Lavapaikkarivi",
+   "x": 1755,
+   "y": 960,
+   "w": 360,
+   "h": 130,
+   "rot": 0,
+   "color": "#f5b800"
+  }
+ ],
+ "texts": [],
+ "dims": [],
+ "lines": []
+}

@@ -524,7 +524,8 @@ function buildViewMenu() {
     selectField('Ruudun koko', GRID_SIZES.map(g => [g, `${g} cm`]), doc.settings.grid, v => { doc.settings.grid = Number(v); commit(); }),
     selectField('Mittayksikkö', [['m', 'Metrit (3,45 m)'], ['cm', 'Senttimetrit (345 cm)']], doc.settings.unit, v => { doc.settings.unit = v; commit(); }),
     selectField('Seinämitat', [['faces', 'Sisä- ja ulkomitat'], ['center', 'Seinien keskilinjat']], prefs.dimMode, v => { prefs.dimMode = v; savePrefs(); requestRender(); }),
-    selectField('Teema', [['light', 'Vaalea'], ['dark', 'Tumma']], prefs.theme, v => { prefs.theme = v; savePrefs(); applyTheme(); }));
+    selectField('Teema', [['light', 'Vaalea'], ['dark', 'Tumma']], prefs.theme, v => { prefs.theme = v; savePrefs(); applyTheme(); }),
+    el('a', { href: 'ohje.html', target: '_blank', rel: 'noopener' }, 'Käyttöohje'));
 }
 
 function closePopovers() {
