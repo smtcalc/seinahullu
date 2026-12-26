@@ -1,0 +1,209 @@
+'use strict';
+/* ==========================================================================
+   machines.js – elektroniikkatuotannon koneet
+
+   Mitat ja liitäntätiedot ovat valmistajien datalehdistä ja esitteistä.
+   Symbolit on piirretty itse, eikä valmistajien kuvia käytetä. Koneen
+   takaosa on ylhäällä ja käyttäjä alhaalla. Linjakoneissa levy kulkee
+   vasemmalta oikealle; mirror: true kääntää kulkusuunnan.
+
+   Uusi koko: lisää koneen riveihin [malli, leveys mm, syvyys mm, paino, korkeus mm].
+   Tietoa, jota datalehdessä ei ole, ei arvata: jätä kohta pois.
+   ========================================================================== */
+
+const MACHINE_GREY = '#e3e8eb';
+
+/**
+ * Rekisteröi koneen kalustetyypiksi.
+ *   inline   levy kulkee koneen läpi: piirretään nuoli ja tarjotaan kulkusuunta
+ *   arrow    nuolen paikka [x, y] osuutena koneen mitoista, oletuksena etureunan keskellä
+ *   specs    [[nimi, arvo]] ominaisuuspaneeliin, arvo voi olla funktio mallista
+ *   service  valmistajan ilmoittama huoltotila { front, back, left, right } (cm)
+ */
+function machine(id, name, rows, draw, { inline = false, arrow, specs = [], service = {}, note = '', color = MACHINE_GREY } = {}) {
+  const models = rows.map(([code, w, h, weight, height]) =>
+    ({ code, w: w / 10, h: h / 10, weight, height, label: `${code}, ${w} × ${h}` }));
+  FURNITURE_TYPES[id] = {
+    name, w: models[0].w, h: models[0].h, color, models, initial: models[0].code, generic: true, machine: true,
+    draw: inline ? (w, h) => draw(w, h) + flowArrow(w, h, arrow) : draw, inline, specs, service, note
+  };
+}
+
+/** Ominaisuuspaneelin tietorivit valitulle mallille. */
+function machineInfo(type, model) {
+  const rows = [];
+  if (model.weight) rows.push(['Paino', `${model.weight} kg`]);
+  if (model.height) rows.push(['Korkeus', `${model.height} mm`]);
+  for (const [name, value] of type.specs) rows.push([name, typeof value === 'function' ? value(model.code) : value]);
+  return rows;
+}
+
+/* ---------- Huoltotila ---------- */
+
+const SERVICE_SIDES = { front: 'Edessä', back: 'Takana', left: 'Vasemmalla', right: 'Oikealla' };
+
+/** Koneen huoltotila: omat arvot tai valmistajan ilmoittamat. */
+const serviceOf = f => ({ front: 0, back: 0, left: 0, right: 0, ...FURNITURE_TYPES[f.type].service, ...f.service });
+
+/** Huoltotilan ulkokulmat piirustuksessa. */
+function servicePoints(f) {
+  const s = serviceOf(f), x0 = -f.w / 2 - s.left, x1 = f.w / 2 + s.right, y0 = -f.h / 2 - s.back, y1 = f.h / 2 + s.front;
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => {
+    const r = rotatePoint(x, y, f.rot);
+    return { x: f.x + r.x, y: f.y + r.y };
+  });
+}
+
+function serviceSvg(f) {
+  if (!Object.values(serviceOf(f)).some(v => v > 0)) return '';
+  return `<path class="service" d="${pathOf(servicePoints(f))}" pointer-events="none" fill="#e2632b" fill-opacity=".08" stroke="#e2632b" stroke-width="1.6" stroke-dasharray="9 6"/>`;
+}
+
+/* ---------- Symbolien osat ---------- */
+
+/** Levyn kulkusuunta. */
+function flowArrow(w, h, at) {
+  const len = Math.min(46, w * 0.4), y = at ? h * at[1] : h - Math.min(14, h * 0.12), x = w * (at ? at[0] : 0.5) - len / 2;
+  return `<path d="M${n2(x)} ${n2(y)}h${n2(len)}m-8 -6l8 6l-8 6" fill="none" stroke="#1f6fd6" stroke-width="3"/>`;
+}
+/** Kuljettimen kiskot; y on kuljettimen keskilinja, väli noin 40 cm. */
+const rails = (x0, x1, y, gap = 40) => line(`M${n2(x0)} ${n2(y - gap / 2)}H${n2(x1)}M${n2(x0)} ${n2(y + gap / 2)}H${n2(x1)}`);
+const screen = (x, y, w = 26) => solid(x, y, w, 5);
+const glass = (x, y, w, h) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" rx="2" fill="#b9cbd6"/>`;
+const signal = (x, y) => `<g fill="#f5b800">${oval(x, y, 4)}</g>`;
+
+/** Ladontakone: syöttimet edessä ja halutessa takana, kansi keskellä. */
+const mounter = rear => (w, h) => {
+  const feeders = y => times(Math.floor((w - 40) / 9), i => line(`M${n2(22 + i * 9)} ${n2(y)}v${n2(h * 0.13)}`));
+  return box(0, 0, w, h, 4) + glass(w * 0.08, h * 0.24, w * 0.84, h * 0.4) + rails(0, w, h * 0.44) +
+    line(`M${n2(w * 0.45)} ${n2(h * 0.24)}v${n2(h * 0.4)}m${n2(w * 0.1)} 0v${n2(-h * 0.4)}`) +
+    feeders(h * 0.69) + (rear ? feeders(h * 0.05) : '') + signal(9, 9);
+};
+
+/** Tarkastuskone: kuvausalue ja näyttö. */
+const inspector = (w, h) => box(0, 0, w, h, 4) + rails(0, w, h * 0.45) + glass(w * 0.2, h * 0.27, w * 0.6, h * 0.36) +
+  oval(w / 2, h * 0.45, Math.min(w, h) * 0.11) + screen(w - 36, h * 0.72) + signal(9, 9);
+
+/** Pitkä prosessikone: lohkot, ikkunat ja läpikulkeva kuljetin. zones = lohkojen värit. */
+const tunnel = zones => (w, h) => {
+  const m = Math.min(24, w * 0.05), zw = (w - 2 * m) / zones.length;
+  return box(0, 0, w, h, 3) + zones.map((c, i) => `<rect x="${n2(m + i * zw)}" y="${n2(h * 0.14)}" width="${n2(zw)}" height="${n2(h * 0.56)}" fill="${c}" fill-opacity=".45"/>`).join('') +
+    rails(0, w, h * 0.42) + screen(w - 50, h * 0.77, 32) + signal(9, 9);
+};
+const HOT = '#e8835a', WARM = '#f2b98c', COOL = '#9cc4e4', FLUX = '#cfe3c2', SOLDER = '#c3c9d0';
+
+/** Pesukone: kammio ja luukku edessä. */
+const washer = (chambers, cart = 0) => (w, h) => {
+  const body = h * (1 - cart), cw = (w - 20) / chambers;
+  return box(0, 0, w, body, 4) + times(chambers, i => glass(10 + i * cw + 3, body * 0.42, cw - 6, body * 0.4)) +
+    line(`M0 ${n2(body - 5)}H${n2(w)}`) + screen(8, body - 13) + signal(9, 9) +
+    (cart ? box(w * 0.14, body, w * 0.72, h - body, 3) + line(`M${n2(w * 0.3)} ${n2(body + 6)}V${n2(h - 6)}M${n2(w * 0.7)} ${n2(body + 6)}V${n2(h - 6)}`) : '');
+};
+
+/** Kelavarasto: hyllypaikat reunoilla ja robotin käytävä keskellä. */
+const reelStore = windows => (w, h) => {
+  const n = Math.floor((w - 16) / 14), row = y => times(n, i => oval(15 + i * 14, y, 5));
+  return box(0, 0, w, h, 2) + row(h * 0.13) + row(h * 0.27) + light(box(8, h * 0.38, w - 16, h * 0.24)) + row(h * 0.73) +
+    (windows ? solid(w * 0.18, h - 7, w * 0.22, 7) + solid(w * 0.6, h - 7, w * 0.22, 7) : row(h * 0.87));
+};
+
+/** Makasiinisyöttö: hissi makasiineineen vasemmalla, kuljetin oikealla. */
+const loader = (w, h) => {
+  const lift = w * 0.42;
+  return box(lift, 0, w - lift, h * 0.6, 3) + glass(lift + 14, h * 0.13, w - lift - 28, h * 0.3) + rails(lift, w, h * 0.28, 24) +
+    box(0, 0, lift, h, 3) + times(2, i => light(box(6, h * (0.34 + i * 0.32), lift - 12, h * 0.27, 1)) +
+      times(5, k => line(`M9 ${n2(h * (0.38 + i * 0.32 + k * 0.045))}H${n2(lift - 9)}`))) + screen(w - 40, h * 0.6 - 6) + signal(8, 8);
+};
+const lightLoader = (w, h) => {
+  const lift = w * 0.43;
+  return box(0, h * 0.12, lift, h * 0.66) + times(6, k => line(`M5 ${n2(h * (0.2 + k * 0.1))}H${n2(lift - 5)}`)) +
+    box(lift, 0, w - lift, h * 0.9, 3) + glass(lift + 9, h * 0.2, w - lift - 18, h * 0.46) + rails(lift, w, h * 0.43, 24) + screen(w * 0.62, h * 0.9, 24) + signal(w - 8, 8);
+};
+/** Piirtää syöttäjästä purkajan: makasiinit linjan loppupäähän. */
+const flipped = draw => (w, h) => `<g transform="translate(${n2(w)} 0) scale(-1 1)">${draw(w, h)}</g>`;
+
+/* ---------- SMT-linja ---------- */
+
+const ED_LEVEL = ['Kuljetinkorkeus', '940 ± 30 mm'], MAGAZINE = [ED_LEVEL, ['Sähkö', '200–240 V, 0,8 kW'], ['Paineilma', '5–10 bar, 600 l/h']];
+machine('mcAutoLoader', 'Automaattisyöttäjä', [['Automatic Loader', 1340, 1370, , 1650]], loader, { inline: true, arrow: [0.71, 0.28], specs: MAGAZINE, note: 'Electro Design K-017-0561.' });
+machine('mcAutoUnloader', 'Automaattipurkaja', [['Automatic Unloader', 1340, 1370, , 1650]], flipped(loader), { inline: true, arrow: [0.29, 0.28], specs: MAGAZINE, note: 'Electro Design K-017-0562.' });
+machine('mcLightLoader', 'Kevytsyöttäjä', [['Light Loader', 1230, 913, , 1050]], lightLoader, { inline: true, arrow: [0.71, 0.43], specs: MAGAZINE, note: 'Electro Design K-017-0764.' });
+machine('mcLightUnloader', 'Kevytpurkaja', [['Light Unloader', 1230, 913, , 1050]], flipped(lightLoader), { inline: true, arrow: [0.29, 0.43], specs: MAGAZINE, note: 'Electro Design K-017-0765.' });
+machine('mcDestacker', 'Levypinon syöttäjä', [['Destacker', 600, 900, , 1211]],
+  (w, h) => box(0, 0, w, h, 3) + rails(0, w, h * 0.45) + light(box(w * 0.18, h * 0.24, w * 0.64, h * 0.42)) + screen(w - 32, h - 22, 22) + signal(8, 8),
+  { inline: true, specs: [ED_LEVEL, ['Sähkö', '100–240 V, 0,4 kW'], ['Paineilma', '6–10 bar, 500 l/h']], note: 'Electro Design K-017-2005.' });
+machine('mcEDStation', 'Linjatyöpiste', [['ED1200', 1200, 900, , 950], ['ED1800', 1800, 900, , 950]],
+  (w, h) => `<g fill="#39434d">${box(w * 0.1, h - 2, w * 0.2, 25, 5)}${box(w * 0.7, h - 2, w * 0.2, 25, 5)}</g>` + box(0, 0, w, h, 2) + rails(0, w, h * 0.5, 50) + screen(w - 34, h * 0.88, 20),
+  { inline: true, specs: [ED_LEVEL, ['Sähkö', '100–240 V, 0,5 kW']], note: 'Electro Design. Syvyys on ilman käsinojia. Ne ulottuvat piirroksen mukaan noin 23 cm etureunan yli.' });
+machine('mcGate', 'Porttikuljetin', [['Manual Gate 700', 1500, 950, , 1000], ['Manual Gate 1000', 1800, 950, , 1000]],
+  (w, h) => {
+    const base = Math.min(80, w * 0.6);
+    return `<g fill="#fff" fill-opacity=".7" stroke-dasharray="7 5">${box(base, h * 0.1, w - base, h * 0.8)}</g>` + box(0, 0, base, h, 2) + rails(0, w, h * 0.45, 46) + screen(10, h - 12, 18);
+  }, { inline: true, specs: [ED_LEVEL, ['Kulkuaukko', code => (code.endsWith('1000') ? '1000 mm' : '700 mm')], ['Sähkö', '100–240 V, 0,4 kW']], note: 'Electro Design. Katkoviivoitettu osa nousee ylös, jolloin linjan läpi pääsee kulkemaan.' });
+
+const MYPRO = [['Kuljetinkorkeus', '880–975 mm'], ['Sähkö', '3-vaihe, 6,6 kVA (ka. 1,5 kW)'], ['Paineilma', 'Ei tarvita']];
+machine('mcA40', 'Mycronic MYPro A40', [['A40DX/SX-13', 2809, 1632, 1600, 1867], ['A40DX/SX-17', 3530, 1632, 2200, 1867]], mounter(false), { inline: true, specs: MYPRO, note: 'Paino ilman makasiineja. Korkeus merkkivalon kanssa.' });
+machine('mcA41', 'Mycronic MYPro A41', [['A41DX/SX', 3530, 1832, 2200, 1867]], mounter(false), { inline: true, specs: MYPRO.slice(0, 2), note: 'Paino ilman makasiineja. Korkeus merkkivalon kanssa.' });
+machine('mcRS2', 'Juki RS-2', [['RS-2', 1500, 1686, 1630, 1450]], mounter(true), { inline: true, specs: [['Sähkö', '3 × 200–415 V, 2,2 kVA'], ['Paineilma', '5 bar, 50–200 l/min']], note: 'Syvyys ilman etunäyttöä, korkeus ilman merkkivaloa.' });
+machine('mcRV2', 'Juki RV-2 AOI', [['RV-2-3DH', 940, 1276, 1000, 1530], ['RV-2-3DHL', 940, 1800, 1250, 1530]], inspector, { inline: true, specs: [['Sähkö', '3 × 200–230 V, 2,0 kVA'], ['Paineilma', '5 bar, 10 l/min']] });
+machine('mcZenith', 'Koh Young Zenith 2', [
+  ['L, yksi rata', 1000, 1530, 750], ['L, kaksi rataa', 1000, 1710, 800], ['XL, yksi rata', 1200, 1710, 800],
+  ['XL, yksi rata, sivukamera', 1200, 1530, 750], ['XL, kaksi rataa', 1200, 1710, 800]
+], inspector, { inline: true, specs: [['Sähkö', '220 V, 1-vaihe'], ['Paineilma', '4,5 bar']] });
+machine('mcReflow', 'Juki RS-II reflow-uuni', [
+  ['RS600II', 4225, 1320, '1850–1950', 1490], ['RS800II', 5378, 1320, '2300–2400', 1490], ['RS1000II', 6160, 1320, '2615–2700', 1490],
+  ['RS600II, 610 mm', 4225, 1550, '2650–2750', 1490], ['RS800II, 610 mm', 5378, 1550, '3100–3200', 1490], ['RS1000II, 610 mm', 6160, 1550, '3415–3500', 1490]
+], tunnel([WARM, WARM, WARM, WARM, HOT, HOT, COOL]), { inline: true, specs: [
+  ['Kuljetinkorkeus', '950 ± 20 mm'], ['Sähkö', '3 × 480 V, muuntaja mukana'],
+  ['Typpi (N2-malli)', code => ({ RS600II: '20 m³/h', RS800II: '22 m³/h', RS1000II: '24 m³/h' })[code.split(',')[0]]]
+], note: 'Vakiona 460 mm:n kuljetin. Typpiuuni tarvitsee lisäksi erillisen vedenjäähdyttimen.' });
+
+/* ---------- Läpiladonta ja juotos ---------- */
+
+machine('mcVersaflow', 'Ersa VERSAFLOW ONE', [['ONE F', 2771, 1791, , 1577], ['ONE FF', 3871, 1791, , 1577], ['ONE X', 4430, 1791, , 1577], ['ONE XX', 6030, 1791, , 1577]],
+  tunnel([FLUX, WARM, SOLDER]), { inline: true, note: 'Selektiivijuotos. Esitteessä ei ole painoa eikä liitäntätietoja.' });
+const wave = tunnel([FLUX, WARM, WARM, WARM, SOLDER]);
+const WAVE_AIR = ['Paineilma', '6 bar, 5–10 m³/h'];
+machine('mcPfOne', 'Ersa POWERFLOW ONE', [['POWERFLOW ONE', 2900, 1481, 1500, 1590]], wave, { inline: true, specs: [['Sähkö', '3 × 400 V, 63 A'], WAVE_AIR, ['Typpi', 'n. 8 m³/h'], ['Poisto', '1000 m³/h']], note: 'Aaltojuotos.' });
+machine('mcPfPro', 'Ersa POWERFLOW PRO', [['PRO, 3 esilämmitintä', 3900, 1425, 1600, 1580], ['PRO, 4 esilämmitintä', 4650, 1425, 1800, 1580]], wave, { inline: true, specs: [['Sähkö', '3 × 400 V, 80 A, 46 kW'], WAVE_AIR, ['Typpi', 'n. 15 m³/h'], ['Poisto', '800 + 2 × 200 m³/h']], note: 'Aaltojuotos.' });
+machine('mcPf', 'Ersa POWERFLOW', [['3 esilämmitintä', 4200, 1510, 2200, 1565], ['4 esilämmitintä', 4950, 1510, 3000, 1565]], wave, { inline: true, specs: [['Sähkö', '3 × 400 V, 125 A, 80 kW'], ['Paineilma', '5–10 m³/h'], ['Poisto', '800 + 2 × 200 m³/h']], note: 'Aaltojuotos.' });
+machine('mcPfUltra', 'Ersa POWERFLOW ULTRA', [['ULTRA', 5700, 1400, 2800, 1580], ['ULTRA XL', 5700, 1513, , 1580], ['ULTRA XXL', 5700, 1613, 2850, 1580]], wave, { inline: true, specs: [['Sähkö', '3 × 400 V, 125 A, 79 kW'], WAVE_AIR, ['Typpi', '16–20 m³/h'], ['Poisto', '800 + 2 × 200 m³/h']], note: 'Aaltojuotos, peruskone kolmella esilämmittimellä. Kuljettimineen pituus on 6425 mm.' });
+machine('mcPfFive', 'Ersa POWERFLOW FIVE', [
+  ['FIVE, 3 esilämmitintä', 5830, 1760, 2400, 1580], ['FIVE, 4 esilämmitintä', 6580, 1760, 2400, 1580],
+  ['FIVE XL, 3 esilämmitintä', 5830, 1760, 2600, 1580], ['FIVE XL, 4 esilämmitintä', 6580, 1760, 2600, 1580], ['FIVE XXL, 4 esilämmitintä', 6580, 1845, 3100, 1630]
+], wave, { inline: true, specs: [
+  ['Sähkö', code => (code.includes('XXL') ? '3 × 400 V, 160 A' : '3 × 400 V, 125 A')], ['Liitäntäteho', code => (code.includes('XXL') ? '44–115 kW' : '31–83 kW')],
+  WAVE_AIR, ['Typpi', code => (code.includes('XXL') ? 'n. 30 m³/h' : 'n. 25 m³/h')], ['Poisto', '1200 m³/h']
+], note: 'Aaltojuotos.' });
+
+/* ---------- Pesu ja lakkaus ---------- */
+
+const DOOR = 'Korkeus on luukku avattuna. Paino ilman nestettä.';
+machine('mcHyperSwash', 'PBT HyperSWASH', [['HyperSWASH Twingo', 2010, 2075, 1000, 2615], ['HyperSWASH Combo', 2010, 2075, 1000, 2615]], washer(2), { note: DOOR, specs: [['Pesuneste', '80 l']] });
+machine('mcHyperClean', 'PBT HyperCLEAN', [['HyperCLEAN Short', 1700, 3200, '1200–1500', 2500], ['HyperCLEAN Long', 1700, 3510, '1200–1500', 2500]], washer(1, 0.36), { note: DOOR + ' Syvyys sisältää työntövaunun.', specs: [['Pesuneste', '114 l']] });
+machine('mcSuperSwash', 'PBT SuperSWASH', [['SuperSWASH Single', 1700, 1500, '570–630', 2450], ['SuperSWASH Twingo', 1700, 1500, '570–630', 2450]], washer(1), { note: DOOR, specs: [['Pesuneste', '80 l (II), 57 l (III)']] });
+machine('mcCompaClean', 'PBT CompaCLEAN', [['CompaCLEAN', 1100, 1700, '455–485', 2220]], washer(1), { note: DOOR, specs: [['Pesuneste', '71 l']] });
+machine('mcMiniSwash', 'PBT MiniSWASH', [['MiniSWASH, avoin kierto', 1600, 850, '250–450', '1200/1600'], ['MiniSWASH, suljettu kierto', 1600, 1400, '250–450', '1200/1600']], washer(1), { note: 'Suurempi korkeus on merkkivalon kanssa. Paino ilman nestettä.', specs: [['Pesuneste', '62 l']] });
+machine('mcFluxClean', 'PBT FluxCLEAN', [['FluxCLEAN PP 850', 1800, 1210, '175–215', 1150], ['FluxCLEAN PP 1200', 1800, 1560, '175–215', 1150]],
+  (w, h) => box(0, 0, w, h, 4) + times(2, i => glass(10 + i * (w - 20) / 2 + 4, h * 0.12, (w - 20) / 2 - 8, h * 0.68)) + line(`M0 ${n2(h - 8)}H${n2(w)}`),
+  { note: 'Pesuallas juotoskehyksille ja suodattimille. Paino ilman nestettä.', specs: [['Pesuneste', code => (code.endsWith('1200') ? '425 l' : '310 l')]] });
+machine('mcMYC50', 'Mycronic MYC50', [['MYC50', 1290, 1364, 900, '1638 ± 50']], inspector, { inline: true, specs: [['Sähkö', '220 V, 2,5 kW, 16 A'], ['Paineilma', '5,5 bar'], ['Poisto', '≥ 13 m³/min, Ø 200 mm']], note: 'Suojalakkaus.' });
+
+/* ---------- Komponenttivarasto ---------- */
+
+machine('mcISM500', 'Juki ISM500', [['ISM500', 1754, 800, '350–850', '2200–2260']],
+  (w, h) => box(0, 0, w, h) + times(2, i => light(box(4 + i * (w - 8) / 2 + 2, 6, (w - 8) / 2 - 4, h - 16))) + line(`M0 ${n2(h - 5)}H${n2(w)}`) + solid(w / 2 - 12, h - 3, 8, 3) + solid(w / 2 + 4, h - 3, 8, 3),
+  { specs: [['Sähkö', '110–230 V, enint. 0,8 kW'], ['Kosteus', 'alle 5 %']], note: 'Kuivakaappi.' });
+machine('mcUF3600', 'Essegi UltraFlex 3600', [['UltraFlex 3600', 2570, 1670, 1133, 2536]], reelStore(true), { service: { left: 34.1, right: 34.1 }, specs: [['Paino täynnä', '2047 kg'], ['Sähkö', '3 × 400 V, 1,6 kW'], ['Kelapaikkoja (7")', '3620']], note: 'Kelavarastoautomaatti. Kuivaimen kanssa korkeus on 2722 mm.' });
+machine('mcUF3900', 'Essegi UltraFlex 3900', [['UltraFlex 3900', 2584, 1392, 1090, 2536]], reelStore(false), { service: { left: 37.8, right: 37.8 }, specs: [['Paino täynnä', '2090 kg'], ['Sähkö', '3 × 400 V, 1,5 kW'], ['Kelapaikkoja (7")', '3840']], note: 'Toimii vain UltraFlex 3600:n jatkeena. Kuivaimen kanssa korkeus on 2722 mm.' });
+
+LIBRARIES.machines = {
+  name: 'Koneet',
+  groups: [
+    ['SMT-linja', ['mcAutoLoader', 'mcLightLoader', 'mcDestacker', 'mcEDStation', 'mcGate', 'mcA40', 'mcA41', 'mcRS2', 'mcZenith', 'mcRV2', 'mcReflow', 'mcAutoUnloader', 'mcLightUnloader']],
+    ['Selektiivi- ja aaltojuotos', ['mcVersaflow', 'mcPfOne', 'mcPfPro', 'mcPf', 'mcPfUltra', 'mcPfFive']],
+    ['Pesu ja lakkaus', ['mcHyperSwash', 'mcHyperClean', 'mcSuperSwash', 'mcCompaClean', 'mcMiniSwash', 'mcFluxClean', 'mcMYC50']],
+    ['Komponenttivarasto', ['mcISM500', 'mcUF3600', 'mcUF3900']]
+  ],
+  note: 'Mitat valmistajien datalehdistä. Koon, kulkusuunnan ja huoltotilan valitset pudotuksen jälkeen. Tarkista tiedot aina toimittajalta.'
+};

@@ -117,6 +117,7 @@ button:disabled { opacity: .35; cursor: default; background: transparent; }
 .info { display: flex; justify-content: space-between; gap: 12px; }
 .info span { color: var(--muted); font-size: 13px; }
 .info b, .room-list b { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.info b { white-space: normal; text-align: right; }
 .note { font-size: 13px; color: var(--muted); }
 .note.warn { color: var(--warn); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -159,7 +160,8 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
 .segmented input:checked + span { background: var(--tape); color: var(--on-tape); font-weight: 600; }
 .segmented button { flex: 1; min-height: 30px; }
 .segmented .on { background: var(--tape); color: var(--on-tape); font-weight: 600; }
-.library-switch { margin: 12px 0 0; }
+.library-switch { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0 0; }
+.panel h3 { margin: 4px 0 0; font-size: inherit; }
 .library > .note { margin-top: 10px; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent); }
 

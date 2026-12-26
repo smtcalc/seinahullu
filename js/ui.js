@@ -129,7 +129,7 @@ function libraryTile(kind, type) {
         svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${def.draw(def.w, def.h, def.color)}</g>` };
   tile.innerHTML = `<svg viewBox="${art.box}" aria-hidden="true">${art.svg}</svg>`;
   // Pehmeä tavuviiva yhdyssanan saumaan, jotta pitkä nimi katkeaa siististi.
-  tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli)/gu, '$1\u00ad')));
+  tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli|syöttäjä|purkaja|kuljetin)/gu, '$1\u00ad')));
 
   tile.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -303,7 +303,7 @@ function panelContent() {
         iconButton('flipX', 'Vaihda kätisyys', () => set('flipX')(!item.flipX)), iconButton('flipY', 'Vaihda puoli', () => set('flipY')(!item.flipY))));
     }
   } else if (kind === 'furniture') {
-    const { models, note, generic, caption, colors } = FURNITURE_TYPES[item.type], model = modelOf(item);
+    const { models, note, generic, caption, colors, machine, inline } = FURNITURE_TYPES[item.type], model = modelOf(item);
     out.push(textField('name', caption ? 'Nimi, näkyy piirustuksessa' : 'Nimi', item.name, set('name')));
     if (models) {
       const options = models.map(m => [m.code, m.label]);
@@ -312,6 +312,16 @@ function panelContent() {
       if (model && !generic) out.push(info('Tuotekoodi', model.code));
     }
     if (note) out.push(el('p', { className: 'note' }, note));
+    if (machine && model) out.push(...machineInfo(FURNITURE_TYPES[item.type], model).map(([name, value]) => info(name, value)));
+    if (inline) {
+      out.push(selectField('Levyn kulkusuunta', [['', 'Vasemmalta oikealle'], ['1', 'Oikealta vasemmalle']], item.mirror ? '1' : '',
+        change(id, (o, v) => { if (v) o.mirror = true; else delete o.mirror; })));
+    }
+    if (machine) {
+      const service = serviceOf(item);
+      const side = key => numberField('service-' + key, SERVICE_SIDES[key], service[key], 'cm', 0, 1000, change(id, (o, v) => { o.service = { ...serviceOf(o), [key]: v }; }));
+      out.push(el('h3', {}, 'Huoltotila koneen ympärillä'), row(side('front'), side('back')), row(side('left'), side('right')));
+    }
     out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, MAX_ITEM_SIZE, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, MAX_ITEM_SIZE, set('h'))),
       numberField('rot', 'Kiertokulma', item.rot, '°', -360, 360, change(id, (o, v) => { o.rot = (v + 360) % 360; })),
       colorField(item.color, colors || FURNITURE_COLORS, set('color')),

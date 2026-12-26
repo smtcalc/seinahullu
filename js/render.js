@@ -55,7 +55,9 @@ function renderScene({ px, theme, layers, editing = false }) {
   /* Kalusteet. Lattiamerkinnät alimmaksi, sitten matot, muuten lisäysjärjestyksessä. */
   const level = f => (FURNITURE_TYPES[f.type].floor ? 0 : f.type === 'rug' ? 1 : 2);
   const visible = doc.furniture.filter(f => (level(f) === 0 ? layers.showFloor : layers.showFurniture)).sort((a, b) => level(a) - level(b));
+  // Huoltotilat ensin, jotta ne eivät peitä viereisiä koneita.
   const drawFurniture = items => {
+    for (const f of items) if (FURNITURE_TYPES[f.type].machine) out.push(serviceSvg(f));
     for (const f of items) {
       const type = FURNITURE_TYPES[f.type];
       out.push(`<g data-id="${f.id}" transform="translate(${n2(f.x)} ${n2(f.y)}) rotate(${n2(f.rot)}) translate(${n2(-f.w / 2)} ${n2(-f.h / 2)})" ` +
@@ -63,7 +65,7 @@ function renderScene({ px, theme, layers, editing = false }) {
         (!editing ? '' : type.edgeHit
           ? `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="none" stroke="transparent" stroke-width="${n2(Math.max(20, 16 * px))}"/><g pointer-events="none">`
           : `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="transparent" stroke="none"/><g>`) +
-        type.draw(f.w, f.h, f.color) + (editing ? '</g></g>' : '</g>'));
+        (f.mirror ? `<g transform="translate(${n2(f.w)} 0) scale(-1 1)">${type.draw(f.w, f.h, f.color)}</g>` : type.draw(f.w, f.h, f.color)) + (editing ? '</g></g>' : '</g>'));
     }
   };
   drawFurniture(visible.filter(f => level(f) === 0));
@@ -257,7 +259,8 @@ function itemPoints(kind, o) {
 
 /** Suunnitelman rajat, tai null jos mitään ei ole. include rajaa mukaan laskettavat kohteet. */
 function docBounds(include = () => true) {
-  const pts = KINDS.flatMap(kind => doc[kind].filter(o => include(kind, o)).flatMap(o => itemPoints(kind, o)));
+  const pts = KINDS.flatMap(kind => doc[kind].filter(o => include(kind, o)).flatMap(o =>
+    (kind === 'furniture' && FURNITURE_TYPES[o.type].machine ? servicePoints(o) : itemPoints(kind, o))));
   if (!pts.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }

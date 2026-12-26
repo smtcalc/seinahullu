@@ -21,6 +21,7 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | `js/catalog.js` | Ovet, ikkunat, kalusteet ja esimerkkisuunnitelma |
 | `js/treston.js` | Treston ESD -kalusteet: mallit, mitat ja tuotekoodit |
 | `js/production.js` | Tuotantotilan merkinnät: lattiaviivat, alueet, lavat ja trukit |
+| `js/machines.js` | Elektroniikkatuotannon koneet: mitat, liitännät ja huoltotilat |
 | `js/render.js` | Suunnitelma → SVG (näyttö, vienti ja tulostus) |
 | `js/editor.js` | Työkalut, tarttuminen, hiiri, kosketus ja näppäimistö |
 | `js/export.js` | JSON-, PNG- ja SVG-tiedostot sekä tulostus |
