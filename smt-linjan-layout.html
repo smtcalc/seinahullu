@@ -6,13 +6,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>SMT-linjan layoutin suunnittelu – Seinähullu</title>
-  <meta name="description" content="Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteä kiska ja kuljetinkorkeus, huoltotilat, materiaalivirta, sähkö, paineilma, poisto ja ESD.">
+  <meta name="description" content="Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteät kiskot, kuljettimet, puskurit, huoltotilat, materiaalivirta, poisto ja ESD. Mukana tarkistuslista.">
   <link rel="canonical" href="https://seinahullu.com/smt-linjan-layout.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Seinähullu">
   <meta property="og:locale" content="fi_FI">
   <meta property="og:title" content="SMT-linjan layoutin suunnittelu">
-  <meta property="og:description" content="Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteä kiska ja kuljetinkorkeus, huoltotilat, materiaalivirta, sähkö, paineilma, poisto ja ESD.">
+  <meta property="og:description" content="Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteät kiskot, kuljettimet, puskurit, huoltotilat, materiaalivirta, poisto ja ESD. Mukana tarkistuslista.">
   <meta property="og:url" content="https://seinahullu.com/smt-linjan-layout.html">
   <meta property="og:image" content="https://seinahullu.com/kuvat/jako.png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/sivu.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "SMT-linjan layoutin suunnittelu", "description": "Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteä kiska ja kuljetinkorkeus, huoltotilat, materiaalivirta, sähkö, paineilma, poisto ja ESD.", "inLanguage": "fi", "mainEntityOfPage": "https://seinahullu.com/smt-linjan-layout.html", "image": "https://seinahullu.com/kuvat/jako.png", "datePublished": "2026-12-26", "publisher": {"@type": "Organization", "name": "Seinähullu", "url": "https://seinahullu.com/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "SMT-linjan layoutin suunnittelu", "description": "Mitä SMT-linjan layoutissa pitää ottaa huomioon: linjan pituus, kiinteät kiskot, kuljettimet, puskurit, huoltotilat, materiaalivirta, poisto ja ESD. Mukana tarkistuslista.", "inLanguage": "fi", "mainEntityOfPage": "https://seinahullu.com/smt-linjan-layout.html", "image": "https://seinahullu.com/kuvat/jako.png", "datePublished": "2026-12-26", "publisher": {"@type": "Organization", "name": "Seinähullu", "url": "https://seinahullu.com/"}}</script>
 </head>
 <body>
 
@@ -34,71 +34,91 @@
 
 <main>
 <h1>SMT-linjan layoutin suunnittelu</h1>
-<p class="lead">Linjan koneet on helppo asettaa paperilla jonoon. Vaikeampaa on kaikki se, mikä niiden ympärille jää: huoltoluukut, kelavaunut, poistoputket ja reitti, jota pitkin uuni tuodaan sisään.</p>
+<p class="lead">Linjan koneet on helppo asettaa paperilla jonoon. Vaikeampaa on kaikki se, mikä niiden ympärille jää: huoltoluukut, kelavaunut, poistokanavat ja reitti, jota pitkin uuni tuodaan sisään.</p>
 
 <figure>
   <img src="kuvat/smt-linja.svg" width="1600" height="940" alt="Pohjapiirustus 20 metriä leveästä tuotantotilasta: yhdeksän koneen SMT-linja huoltotiloineen, kulkuväylä, komponenttivarasto, neljä työpistettä ja lavapaikat">
-  <figcaption>Keksitty esimerkki: yhdeksän konetta, 16,1 metriä. Katkoviivat ovat huoltotiloja. Pastapainokoneen mitat ja useimmat huoltotilat ovat esimerkkiarvoja, eivät valmistajan vaatimuksia. <a href="esimerkit/smt-linja.json" download>Lataa esimerkkiprojekti</a> ja avaa se työkalun Avaa-painikkeesta.</figcaption>
+  <figcaption>Kuvitteellinen esimerkki: yhdeksän konetta, 16,1 metriä. Katkoviivoilla on merkitty koneiden huoltotilat. Pastapainokoneen mitat ja useimmat huoltotilat ovat esimerkkiarvoja, eivät valmistajan vaatimuksia. <a href="esimerkit/smt-linja.json" download>Lataa esimerkkiprojekti</a> ja avaa se työkalun Avaa-painikkeesta.</figcaption>
 </figure>
 
 <h2>Laske linjan todellinen pituus</h2>
-<p>Esimerkin linjassa ovat syöttäjä, pastapainokone, kaksi ladontakonetta, reflow-uuni, optinen tarkastus ja purkaja sekä kaksi linjatyöpistettä niiden välissä. Uuni vie niistä yksin yli neljä metriä. Kun tila on tiukka, uunin pituus on yleensä ensimmäinen kysymys: lisävyöhykkeet pidentävät saman valmistajan uunia helposti metrillä tai kahdella.</p>
-<p>Laske mukaan myös linjan päät. Makasiinit pitää saada vaihdettua, joten syöttäjän ja purkajan ympärille tarvitaan tilaa vaunulle ja ihmiselle. Jos linjaan on tulossa myöhemmin esimerkiksi pastan tarkastus tai toinen ladontakone, varaa paikka nyt. Yhden kuljettimen vaihtaminen koneeseen on pieni työ. Uunin siirtäminen poistoineen ei ole.</p>
+<p>Esimerkin linjassa ovat piirilevyjen syöttölaite (loader), pastapainokone, kaksi ladontakonetta, reflow-uuni, automaattinen optinen tarkastus (AOI) ja piirilevyjen vastaanottolaite (unloader) sekä kaksi linjatyöpistettä niiden välissä. Pelkästään reflow-uuni vie linjan pituudesta yli neljä metriä. Kun tila on tiukka, uunin pituus on yleensä ensimmäinen kysymys: lisävyöhykkeet pidentävät saman valmistajan uunia helposti metrillä tai kahdella.</p>
+<p>Laske mukaan myös linjan päät. Makasiinit pitää saada vaihdettua, joten syöttölaitteen ja vastaanottolaitteen ympärille tarvitaan tilaa vaunulle ja ihmiselle. Jos linjaan on tulossa myöhemmin esimerkiksi juotospastan automaattinen tarkastus (SPI) tai toinen ladontakone, varaa paikka nyt. Yhden kuljettimen vaihtaminen koneeseen on pieni työ. Uunin siirtäminen poistoineen ei ole.</p>
 
-<h2>Kohdista kiinteä kiska, älä etureunoja</h2>
-<p>Koneet ovat eri syvyisiä, joten niiden etureunat eivät tule samaan linjaan. Yhteinen viiva on kuljettimen kiinteä kiska. Levy kulkee koneesta toiseen vain, jos kiskat ovat kohdakkain, ja siksi koneen paikka syvyyssuunnassa määräytyy kiskan mukaan.</p>
-<p>Tarkista jokaisesta koneesta neljä asiaa ennen kuin piirrät mitään lopulliseksi:</p>
+<h2>Muista kuljettimet ja puskurit</h2>
+<p>SMT-linja koostuu harvoin pelkästään varsinaisista tuotantokoneista. Koneiden väliin voidaan tarvita siirtokuljettimia, tarkastuskuljettimia ja puskurimakasiineja. Yksittäinen kuljetin ei välttämättä vie paljon tilaa, mutta useampi kuljetin voi kasvattaa linjan kokonaispituutta useilla metreillä.</p>
+<p>Erityisesti reflow-uunin jälkeinen puskuritila kannattaa suunnitella huolellisesti. Jos esimerkiksi AOI-laite pysähtyy, uunissa olevien piirilevyjen on edelleen päästävä poistumaan uunista hallitusti. Puskurikapasiteetin suunnittelussa on huomioitava uunissa samanaikaisesti olevien piirilevyjen määrä ja linjan toiminta häiriötilanteissa.</p>
+<p>Kuljettimet voivat toimia myös tilavarauksena tuleville laitehankinnoille.</p>
+
+<h2>Kohdista kiinteät kiskot, älä koneiden etureunoja</h2>
+<p>Koneet ovat eri syvyisiä, joten niiden etureunat eivät tule samaan linjaan. Yhteinen viiva on kuljettimen kiinteä kisko. Piirilevyn häiriötön siirtyminen koneesta toiseen edellyttää, että kuljettimien kiinteät kiskot ovat samalla linjalla. Koneiden sijainti syvyyssuunnassa määräytyy siksi kiinteän kiskon sijainnin perusteella.</p>
+<p>Tarkista jokaisesta koneesta nämä asiat ennen kuin piirrät mitään lopulliseksi:</p>
 <ul>
-  <li>kiinteän kiskan etäisyys koneen etureunasta ja kummalla puolella kiska on</li>
-  <li>kuljetinkorkeus ja sen säätövara</li>
-  <li>levyn kulkusuunta</li>
-  <li>suurin ja pienin levykoko, jonka kuljetin ottaa vastaan.</li>
+  <li>kiinteän kiskon etäisyys koneen etureunasta ja kummalla puolella kisko on</li>
+  <li>kuljettimen korkeus ja sen säätövara</li>
+  <li>piirilevyn kulkusuunta</li>
+  <li>suurin ja pienin piirilevykoko, jonka kuljetin ottaa vastaan</li>
+  <li>piirilevyn reunoilta vaadittu vapaa alue (edge clearance)</li>
+  <li>komponenttien suurin sallittu korkeus piirilevyn ylä- ja alapuolella, varsinkin kaksipuolisilla piirilevyillä</li>
+  <li>koneiden väliset rajapinnat, kuten SMEMA ja Hermes.</li>
 </ul>
-<p>Kuljetinkorkeuksien säätöalueiden pitää mennä päällekkäin koko linjalla. Yksikin kone, joka jää liian matalalle, pakottaa säätämään kaikkia muita. Käytettynä ostetun koneen kiska kannattaa mitata itse, koska datalehti kertoo tehtaalta lähteneen koneen eikä sitä, mitä koneelle on sen jälkeen tehty.</p>
+<p>Kaikkien linjan koneiden kuljettimet on pystyttävä säätämään samalle korkeudelle. Jos yhdenkin koneen säätöalue poikkeaa liikaa muista, koneen asennuskorkeutta voidaan joutua muuttamaan erillisillä korotuspaloilla tai alustarakenteilla.</p>
+<p>Käytettynä hankitun koneen kiinteän kiskon sijainti kannattaa mitata itse. Tekninen tietolehti kertoo koneen alkuperäiset mitat, mutta koneeseen on saatettu tehdä muutoksia sen käyttövuosien aikana.</p>
 
 <h2>Huoltotila on osa konetta</h2>
-<p>Datalehden leveys ja syvyys kertovat, paljonko kone vie lattiaa ovet kiinni. Käytössä se vie enemmän. Kelat vaihdetaan edestä ja joissakin ladontakoneissa myös takaa. Uunin kansi nousee, ja sen takana on usein huollettavaa. Selvitä valmistajan asennusohjeesta vaadittu vapaa tila joka sivulle ja piirrä se näkyviin.</p>
-<p>Linjan takapuoli on tyypillinen virhe. Seinän viereen työnnetty linja näyttää kuvassa tehokkaalta, kunnes joku yrittää päästä takaluukulle. Huoltotila voi olla kahden koneen yhteinen, mutta siihen ei saa kertyä lavoja tai hyllyjä.</p>
+<p>Teknisen tietolehden leveys ja syvyys kertovat, paljonko kone vie lattiaa ovet kiinni. Käytössä se vie enemmän. Kelat vaihdetaan edestä ja joissakin ladontakoneissa myös takaa. Selvitä valmistajan asennusohjeesta vaadittu vapaa tila joka sivulle ja piirrä se näkyviin.</p>
+<p>Yksi yleisimmistä suunnitteluvirheistä on jättää liian vähän tilaa linjan taakse. Seinän viereen työnnetty linja näyttää kuvassa tehokkaalta, kunnes joku yrittää päästä takaluukulle. Kahden koneen huoltotilat voivat olla osittain päällekkäisiä, mikäli valmistajien asennusvaatimukset ja turvallinen työskentely sen sallivat. Huoltotilat on pidettävä vapaina lavoista, vaunuista ja muista esteistä.</p>
+<p>Muista tarkistaa myös vapaa tila koneiden yläpuolella, sillä kaksiulotteisessa piirustuksessa se ei näy. Esimerkiksi reflow-uunin avautuva kansi voi vaatia huomattavasti enemmän tilaa kuin koneen normaali käyttökorkeus antaa ymmärtää.</p>
 
 <h2>Piirrä materiaalin reitti</h2>
-<p>Seuraa piirustuksessa yhtä kelaa vastaanotosta varastoon, varastosta syöttimeen ja takaisin. Tee sama piirilevyille, pastalle ja valmiille korteille. Jos reitit risteävät koko ajan tai kulkevat operaattorin selän takaa, siirrä varastoa ennemmin kuin linjaa.</p>
-<p>Komponenttivarasto kannattaa tuoda lähelle ladontakoneita, sillä siellä käydään useimmin. Pasta tarvitsee kylmäsäilytyksen, ja kosteusherkät komponentit kuivakaapin. Syöttimien valmistelulle on hyvä varata oma paikka vaunuineen, jotta seuraava työ voidaan koota linjan vielä käydessä.</p>
+<p>Seuraa piirustuksessa yhtä kelaa vastaanotosta varastoon, varastosta syöttimeen ja takaisin. Tee sama piirilevyille, juotospastalle ja valmiille korteille. Jos reitit risteävät koko ajan tai kulkevat operaattorin selän takaa, siirrä varastoa ennemmin kuin linjaa.</p>
+<p>Komponenttivarasto kannattaa tuoda lähelle paikkaa, jossa syöttimet täytetään. Varaa juotospastalle valmistajan säilytysohjeiden mukainen säilytyspaikka, tarvittaessa erillinen jääkaappi. Huomioi myös kosteusherkkien komponenttien (MSD) säilytysvaatimukset ja kuivakaappien mahdollinen tilantarve.</p>
+<p>Syöttimien valmistelulle ja syötinvaunuille kannattaa varata oma työskentelyalue. Näin seuraavan tuotantoerän asetus voidaan valmistella jo edellisen tuotantoerän ollessa käynnissä.</p>
 
-<h2>Sähkö, paineilma ja poisto</h2>
+<h2>Sähkö, paineilma, poisto ja tietoliikenne</h2>
 <p>Kerää jokaisen koneen liitäntätiedot samaan taulukkoon ja anna se sähkö- ja LVI-suunnittelijalle ajoissa.</p>
 <div class="table"><table>
-  <tr><th>Liitäntä</th><th>Mitä selvität</th></tr>
-  <tr><td>Sähkö</td><td>Jännite, vaiheet, sulakekoko, liitäntäteho ja tarvitaanko muuntaja</td></tr>
-  <tr><td>Paineilma</td><td>Paine, kulutus ja ilman laatu</td></tr>
-  <tr><td>Poisto</td><td>Ilmamäärä, putken halkaisija ja liitännän paikka koneen päällä</td></tr>
-  <tr><td>Typpi</td><td>Kulutus ja puhtaus, jos uuni tai juotoskone käyttää sitä</td></tr>
-  <tr><td>Jäähdytys</td><td>Tarvitseeko uuni erillisen vedenjäähdyttimen ja mihin se mahtuu</td></tr>
+  <tr><th>Liitäntä</th><th>Selvitettävät tiedot</th></tr>
+  <tr><td>Sähkö</td><td>Käyttöjännite, taajuus, vaiheiden määrä, sulakekoko, liitäntäteho ja mahdollinen muuntajan tarve</td></tr>
+  <tr><td>Paineilma</td><td>Käyttöpaine, keskimääräinen ja suurin kulutus sekä paineilman laatuvaatimukset</td></tr>
+  <tr><td>Kohdepoisto</td><td>Poistoilmamäärä, tarvittava alipaine, poistoliitäntöjen määrä, halkaisija ja sijainti</td></tr>
+  <tr><td>Typpi</td><td>Käyttöpaine, kulutus ja puhtausvaatimukset</td></tr>
+  <tr><td>Jäähdytys</td><td>Jäähdytystarve, mahdollisen vedenjäähdyttimen tilantarve ja sijoitus</td></tr>
+  <tr><td>Tietoliikenne</td><td>Verkkoliitäntöjen määrä ja sijainti sekä mahdolliset yhteydet tuotannonohjausjärjestelmään</td></tr>
 </table></div>
-<p>Uunin lämpökuorma ja poistoilma vaikuttavat koko hallin ilmanvaihtoon. Poistettu ilma pitää myös korvata. Siksi poisto on huono asia ratkaista vasta, kun kone on jo lattialla.</p>
+<p>Uunin lämpökuorma ja poistettava ilma vaikuttavat koko hallin ilmanvaihtoon. Poistettavan ilman tilalle on myös tuotava korvausilmaa. Poistojärjestelmä kannattaa suunnitella hyvissä ajoin, sillä sen toteuttaminen jälkikäteen voi olla hankalaa ja kallista.</p>
 
-<h2>ESD-alue ja lattia</h2>
-<p>Rajaa suojattu alue piirustukseen ja merkitse sisäänkäynnit. ESD-suojauksen perusta on standardi IEC 61340-5-1, ja käytännössä se näkyy layoutissa lattiana, maadoitettuina työpisteinä sekä testauspaikkana, jonka ohi alueelle kuljetaan. Alueen raja on hyvä vetää selkeään kohtaan, kuten oviaukkoon tai kulkuväylän reunaan.</p>
-<p>Tarkista myös lattian kantavuus ja suoruus. Paino kohdistuu koneen jalkoihin, joten kokonaispaino neliötä kohti ei kerro koko totuutta. Kysy valmistajalta jalkakuormat ja vertaa niitä rakennesuunnittelijan tietoihin.</p>
+<h2>ESD-suojattu alue (EPA) ja lattian vaatimukset</h2>
+<p>Rajaa suojattu alue piirustukseen ja merkitse sisäänkäynnit. Elektroniikan valmistuksen ESD-suojausta käsittelee standardi IEC 61340-5-1. Layoutin suunnittelussa on huomioitava muun muassa ESD-suojattu lattia, työpisteiden ja laitteiden maadoitus sekä henkilöstön maadoituksen testauspisteet alueen sisäänkäyntien yhteydessä. Alueen raja on hyvä vetää selkeään kohtaan, kuten oviaukkoon tai kulkuväylän reunaan.</p>
+<p>Tarkista myös lattian kantavuus, tasaisuus ja vaakasuoruus. Paino kohdistuu koneen jalkoihin, joten kokonaispaino neliötä kohti ei kerro koko totuutta. Kysy valmistajalta jalkakuormat ja vertaa niitä rakennesuunnittelijan tietoihin.</p>
 
 <h2>Miten koneet saadaan sisään?</h2>
-<p>Mittaa ovet, käytävät, mutkat ja hissi. Ota mukaan kuljetuspakkaus ja siirtokalusto, sillä pakattu uuni on suurempi kuin uuni. Mieti samalla asennusjärjestys: viimeisenä tuleva kone ei saa jäädä jo asennettujen taakse.</p>
+<p>Mittaa ovet, käytävät, mutkat ja hissi. Huomioi mittauksissa myös kuljetuspakkauksen ulkomitat ja koneen siirtämiseen tarvittavan kaluston tilantarve. Mieti samalla asennusjärjestys: viimeisenä tuleva kone ei saa jäädä jo asennettujen taakse.</p>
 
 <h2>Tarkistuslista</h2>
-<ul>
-  <li>Linjan kokonaispituus ja varaus laajennukselle</li>
-  <li>Kiinteät kiskat samalla viivalla, kuljetinkorkeudet yhteensopivat</li>
-  <li>Huoltotila vapaana jokaisen koneen joka sivulla</li>
-  <li>Makasiinien ja kelojen vaihto onnistuu vaunun kanssa</li>
-  <li>Poistumistiet, sähkökeskukset ja sammuttimet pysyvät vapaina</li>
-  <li>Kaikkien koneiden sähkö, paineilma, typpi ja poisto listattu</li>
-  <li>ESD-alueen raja ja sisäänkäynnit merkitty</li>
-  <li>Lattian kantavuus varmistettu</li>
-  <li>Tuontireitti mitattu</li>
+<ul class="checklist">
+  <li>Linjan kokonaispituus on laskettu ja tulevat laajennukset huomioitu.</li>
+  <li>Siirtokuljettimien ja puskurien tilantarve on huomioitu.</li>
+  <li>Kuljettimien kiinteät kiskot ovat samalla linjalla.</li>
+  <li>Kuljettimien korkeudet ovat yhteensopivat.</li>
+  <li>Piirilevyjen kulkusuunta on yhtenäinen.</li>
+  <li>Koneiden tukemat piirilevykoot ovat yhteensopivat.</li>
+  <li>Koneiden väliset tiedonsiirtorajapinnat ovat yhteensopivat.</li>
+  <li>Valmistajien edellyttämät käyttö- ja huoltotilat on huomioitu.</li>
+  <li>Koneiden yläpuolella on riittävästi vapaata tilaa.</li>
+  <li>Makasiinien, komponenttikelojen ja syötinvaunujen vaihtaminen onnistuu esteettömästi.</li>
+  <li>Materiaalivirrat ja syöttimien valmistelualue on suunniteltu.</li>
+  <li>Poistumistiet, sähkökeskukset ja sammutuskalusto ovat esteettömästi saavutettavissa.</li>
+  <li>Koneiden kaikki liitäntätarpeet on selvitetty.</li>
+  <li>Ilmanvaihdon riittävyys ja koneiden lämpökuormat on huomioitu.</li>
+  <li>ESD-suojatun alueen rajat ja sisäänkäynnit on merkitty.</li>
+  <li>Lattian kantavuus, tasaisuus ja vaakasuoruus on varmistettu.</li>
+  <li>Koneiden siirtoreitti ja asennusjärjestys on suunniteltu.</li>
 </ul>
 
 <h2>Kokeile Seinähullulla</h2>
-<p>Seinähullun Koneet-kirjastossa on ladontakoneita, reflow-uuneja, tarkastuskoneita, juotoskoneita, pesukoneita ja komponenttivarastoja valmistajien ilmoittamilla ulkomitoilla. Linjakone tarttuu edellisen koneen päähän, ja ohjelma näyttää linjan pituuden. Se huomauttaa, jos kuljetinkorkeudet eivät kohtaa, levy kulkee eri koneissa eri suuntaan tai huoltotilassa on jotain. Puuttuvan koneen voi tehdä omilla mitoilla.</p>
-<p>Ohjelma ei tiedä kaikkea. Kiskan paikka on oletuksena arvio, kunnes syötät mitatun arvon, eikä kaikkien koneiden kuljetinkorkeutta ole kirjastossa. Varmista lopulliset mitat aina koneen toimittajalta.</p>
+<p>Seinähullun Koneet-kirjastossa on ladontakoneita, reflow-uuneja, tarkastuskoneita, juotoskoneita, pesukoneita ja komponenttivarastoja valmistajien ilmoittamilla ulkomitoilla. Kun tuot uuden koneen linjan päähän, ohjelma kohdistaa sen automaattisesti edelliseen koneeseen ja näyttää linjan kokonaispituuden. Se huomauttaa, jos kuljettimien korkeudet eivät kohtaa, piirilevy kulkee eri koneissa eri suuntaan tai huoltotilassa on jotain. Puuttuvan koneen voi tehdä omilla mitoilla.</p>
+<p>Suunnittelussa on kuitenkin huomioitava muutamia rajoituksia. Kiinteän kiskon paikka on oletuksena arvio, kunnes syötät mitatun arvon, eikä kaikkien koneiden kuljettimen korkeutta ole kirjastossa. Ohjelma ei myöskään tarkista tilaa koneiden yläpuolella. Varmista lopulliset mitat aina koneen toimittajalta.</p>
 <p><a class="cta" href="./">Piirrä oma linjasi</a></p>
 <p class="small">Käytön perusteet löytyvät <a href="ohje.html">ohjeesta</a>. Tuotenimet ja tavaramerkit kuuluvat omistajilleen. Seinähullu ei ole sidoksissa laitevalmistajiin.</p>
 </main>

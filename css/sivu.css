@@ -26,6 +26,9 @@ h3 { margin: 28px 0 6px; font-size: 18px; }
 p, ul, ol { margin: 0 0 16px; text-wrap: pretty; }
 ul, ol { padding-left: 1.3em; }
 li { margin-bottom: 6px; }
+.checklist { padding: 0; list-style: none; }
+.checklist li { position: relative; padding-left: 30px; }
+.checklist li::before { content: ''; position: absolute; left: 1px; top: .34em; width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 3px; }
 .lead { font-size: 20px; line-height: 1.5; color: var(--muted); }
 figure { margin: 32px 0; }
 figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
