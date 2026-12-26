@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Selain estää itse kaikki yhteydet muualle: sivu ei voi lähettää suunnitelmia eteenpäin. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Seinähullu – ilmainen pohjapiirustustyökalu</title>
+  <meta name="description" content="Piirrä pohjapiirustus suoraan selaimessa. Seinät mitoilla, ovet, ikkunat, kalusteet ja huonepinta-alat. Ilmainen, ei kirjautumista, suunnitelmat pysyvät omalla laitteellasi.">
+  <link rel="canonical" href="https://seinahullu.com/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style id="page-style"></style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1 class="brand"><img src="favicon.svg" alt="" width="28" height="28"><span>Seinähullu</span></h1>
+  <input id="project-name" class="project-name" aria-label="Projektin nimi" maxlength="80" spellcheck="false" autocomplete="off">
+  <span id="save-state" class="save-state" role="status"></span>
+  <div class="group">
+    <button id="btn-undo" data-icon="undo" title="Kumoa (Ctrl+Z)" aria-label="Kumoa"></button>
+    <button id="btn-redo" data-icon="redo" title="Tee uudelleen (Ctrl+Y)" aria-label="Tee uudelleen"></button>
+  </div>
+  <div class="group">
+    <button id="btn-view" data-icon="layers" aria-haspopup="true" aria-expanded="false" title="Ruudukon, mittojen ja tasojen näkyvyys"><span>Näkymä</span></button>
+  </div>
+  <div class="group">
+    <button id="btn-open" data-icon="open" title="Avaa projekti .json-tiedostosta (Ctrl+O)"><span>Avaa</span></button>
+    <button id="btn-save" data-icon="save" title="Tallenna projekti .json-tiedostoon (Ctrl+S)"><span>Tallenna</span></button>
+    <button id="btn-clear" data-icon="trash" title="Tyhjennä koko suunnitelma"><span>Tyhjennä</span></button>
+  </div>
+  <button id="btn-export" class="primary" data-icon="image" title="Lataa kuvana tai tulosta"><span>Vie kuva</span></button>
+</header>
+
+<main class="workspace">
+  <nav class="panel left" aria-label="Työkalut">
+    <div id="tools" class="tools"></div>
+    <div id="library" class="library"></div>
+  </nav>
+
+  <section class="stage" aria-label="Piirtoalue">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin slice">
+      <g id="layer-grid"></g><g id="layer-scene"></g><g id="layer-overlay"></g>
+    </svg>
+    <div id="empty" class="empty" hidden>
+      <h2>Aloita ulkoseinistä</h2>
+      <p>Vedä hiirellä seinä tai klikkaa kulma kerrallaan. Kun viimeinen seinä palaa alkupisteeseen, huone on valmis ja pinta-ala näkyy heti.</p>
+      <button id="btn-sample">Avaa esimerkkikaksio</button>
+    </div>
+    <div class="zoom" role="group" aria-label="Zoomaus">
+      <button id="zoom-out" data-icon="minus" title="Loitonna (−)" aria-label="Loitonna"></button>
+      <button id="zoom-value" title="Palauta 100 %"></button>
+      <button id="zoom-in" data-icon="plus" title="Lähennä (+)" aria-label="Lähennä"></button>
+      <button id="zoom-fit" data-icon="fit" title="Sovita näkyviin (0)" aria-label="Sovita näkyviin"></button>
+    </div>
+    <div class="scalebar" aria-hidden="true"><i id="scale-line"></i><span id="scale-text"></span></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </section>
+
+  <aside id="properties" class="panel right" aria-label="Ominaisuudet"></aside>
+</main>
+
+<footer class="statusbar">
+  <span id="hint"></span>
+  <span id="coords"></span>
+  <span class="privacy">Suunnitelmat pysyvät vain tällä laitteella</span>
+</footer>
+
+<div id="view-menu" class="popover" hidden></div>
+
+<dialog id="dialog-clear">
+  <form method="dialog">
+    <h2>Tyhjennetäänkö suunnitelma?</h2>
+    <p>Kaikki seinät, kalusteet ja merkinnät poistetaan. Voit perua tyhjennyksen Kumoa-painikkeella niin kauan kuin sivu on auki.</p>
+    <menu><button value="cancel">Peruuta</button><button value="ok" class="primary">Tyhjennä</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dialog-export" class="wide">
+  <form method="dialog">
+    <h2>Vie pohjapiirustus</h2>
+    <div class="export-body">
+      <div id="export-preview" class="export-preview"></div>
+      <div>
+        <fieldset class="segmented"><legend>Muoto</legend>
+          <label><input type="radio" name="format" value="png" checked><span>PNG</span></label>
+          <label><input type="radio" name="format" value="svg"><span>SVG</span></label>
+          <label><input type="radio" name="format" value="print"><span>Tulosta / PDF</span></label>
+        </fieldset>
+        <label class="field" data-for="png"><span>Kuvan koko</span>
+          <select name="size"><option value="2400">2400 px, näytölle</option><option value="4800" selected>4800 px, painolaatu</option></select></label>
+        <label class="field" data-for="print"><span>Mittakaava (A4)</span>
+          <select name="scale"><option value="0">Sovita sivulle</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option></select></label>
+        <label class="check"><input type="checkbox" name="dims" checked>Mitat</label>
+        <label class="check"><input type="checkbox" name="areas" checked>Pinta-alat</label>
+        <label class="check"><input type="checkbox" name="furniture" checked>Kalusteet</label>
+        <label class="check"><input type="checkbox" name="grid">Ruudukko</label>
+        <label class="check"><input type="checkbox" name="title" checked>Otsikko ja mittajana</label>
+        <p id="export-note" class="note"></p>
+      </div>
+    </div>
+    <menu><button value="cancel">Peruuta</button><button value="ok" class="primary" id="export-ok">Lataa</button></menu>
+  </form>
+</dialog>
+
+<input type="file" id="file-input" accept=".json,application/json" hidden>
+<div id="print-area"></div>
+<noscript>Seinähullu tarvitsee toimiakseen JavaScriptin.</noscript>
+
+<!-- Tavalliset skriptit moduulien sijaan, jotta sivu toimii myös suoraan levyltä avattuna.
+     Järjestyksellä on väliä: kukin tiedosto käyttää aiempien määrittelyjä. -->
+<script src="js/model.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/render.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
