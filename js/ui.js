@@ -89,7 +89,8 @@ function libraryTile(kind, type) {
     : { box: `-4 -4 ${def.w + 8} ${def.h + 8}`,
         svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${def.draw(def.w, def.h)}</g>` };
   tile.innerHTML = `<svg viewBox="${art.box}" aria-hidden="true">${art.svg}</svg>`;
-  tile.append(el('span', {}, def.name));
+  // Pehmeä tavuviiva yhdyssanan saumaan, jotta pitkä nimi katkeaa siististi.
+  tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli)/gu, '$1\u00ad')));
 
   tile.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
