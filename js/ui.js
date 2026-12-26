@@ -563,15 +563,31 @@ function exportOptions() {
 }
 
 function refreshExport() {
-  const o = exportOptions(), print = o.format === 'print';
+  const o = exportOptions(), print = o.format === 'print', list = o.format === 'list';
   for (const n of $('dialog-export').querySelectorAll('[data-for]')) n.hidden = n.dataset.for !== o.format;
+  $('export-layers').hidden = list;
+  $('export-preview').classList.toggle('list', list);
+  $('export-ok').disabled = false;
   $('export-ok').textContent = print ? 'Tulosta' : 'Lataa';
+  if (list) { previewList(); return; }
   const layout = print ? layoutPrint(o, o.scale) : null;
   $('export-preview').innerHTML = (layout ? layout.e : buildExport(o, imagePx())).svg('100%', '100%');
   $('export-note').textContent = !print ? '' : !layout.fits
     ? `Piirustus ei mahdu A4-arkille mittakaavassa 1:${o.scale}. Valitse pienempi mittakaava tai sovita sivulle.`
     : 'PDF:n saat valitsemalla tulostimeksi ”Tallenna PDF-muodossa”.' + (o.scale ? ' Pidä tulostusikkunan skaalaus 100 prosentissa.' : '');
   $('export-note').classList.toggle('warn', print && !layout.fits);
+}
+
+/** Laiteluettelo taulukkona ennen latausta. */
+function previewList() {
+  const rows = equipmentList(), total = rows.reduce((s, r) => s + r[COUNT], 0);
+  $('export-ok').disabled = !rows.length;
+  $('export-preview').replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, LIST_COLUMNS.map(name => el('th', {}, name)))),
+    el('tbody', {}, rows.map(row => el('tr', {}, row.map(value => el('td', {}, String(value))))))));
+  $('export-note').classList.remove('warn');
+  $('export-note').textContent = !rows.length ? 'Piirustuksessa ei ole vielä koneita eikä kalusteita.'
+    : `${rows.length} riviä, ${total} kohdetta. CSV-tiedosto aukeaa Excelissä. Lattiamerkinnät eivät ole mukana. ”${UNKNOWN[0].toUpperCase()}${UNKNOWN.slice(1)}” tarkoittaa, että koneen tieto pitää kysyä toimittajalta.`;
 }
 
 function openExport() {
@@ -586,6 +602,7 @@ async function runExport() {
   const o = exportOptions();
   try {
     if (o.format === 'svg') exportSvg(o);
+    else if (o.format === 'list') exportList();
     else if (o.format === 'print') printPlan(o, o.scale);
     else await exportPng(o, o.size);
   } catch (err) {

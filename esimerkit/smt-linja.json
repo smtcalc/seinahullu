@@ -211,17 +211,6 @@
    "color": "#f5b800"
   },
   {
-   "id": "k10",
-   "type": "walkway",
-   "name": "Kulkuväylä",
-   "x": 990,
-   "y": 590,
-   "w": 120,
-   "h": 1960,
-   "rot": 90,
-   "color": "#f5b800"
-  },
-  {
    "id": "k11",
    "type": "mcUF3600",
    "name": "Essegi UltraFlex 3600",
@@ -232,30 +221,6 @@
    "rot": 180,
    "color": "#e3e8eb",
    "code": "UltraFlex 3600"
-  },
-  {
-   "id": "k11",
-   "type": "mcUF3600",
-   "name": "Essegi UltraFlex 3600",
-   "x": 250,
-   "y": 850,
-   "w": 257,
-   "h": 167,
-   "rot": 180,
-   "color": "#e3e8eb",
-   "code": "UltraFlex 3600"
-  },
-  {
-   "id": "k12",
-   "type": "trConceptErgo",
-   "name": "Concept Ergo",
-   "x": 790,
-   "y": 980,
-   "w": 150,
-   "h": 75,
-   "rot": 180,
-   "color": "#dadfdf",
-   "code": "CE15075EL-49"
   },
   {
    "id": "k12",
@@ -282,18 +247,6 @@
    "code": "C30BL-ESD"
   },
   {
-   "id": "k13",
-   "type": "trErgo",
-   "name": "Tuoli",
-   "x": 790,
-   "y": 900,
-   "w": 46,
-   "h": 47,
-   "rot": 0,
-   "color": "#8d98a3",
-   "code": "C30BL-ESD"
-  },
-  {
    "id": "k14",
    "type": "trConceptErgo",
    "name": "Concept Ergo",
@@ -304,30 +257,6 @@
    "rot": 180,
    "color": "#dadfdf",
    "code": "CE15075EL-49"
-  },
-  {
-   "id": "k14",
-   "type": "trConceptErgo",
-   "name": "Concept Ergo",
-   "x": 1010,
-   "y": 980,
-   "w": 150,
-   "h": 75,
-   "rot": 180,
-   "color": "#dadfdf",
-   "code": "CE15075EL-49"
-  },
-  {
-   "id": "k15",
-   "type": "trErgo",
-   "name": "Tuoli",
-   "x": 1010,
-   "y": 900,
-   "w": 46,
-   "h": 47,
-   "rot": 0,
-   "color": "#8d98a3",
-   "code": "C30BL-ESD"
   },
   {
    "id": "k15",
@@ -354,18 +283,6 @@
    "code": "CE15075EL-49"
   },
   {
-   "id": "k16",
-   "type": "trConceptErgo",
-   "name": "Concept Ergo",
-   "x": 1230,
-   "y": 980,
-   "w": 150,
-   "h": 75,
-   "rot": 180,
-   "color": "#dadfdf",
-   "code": "CE15075EL-49"
-  },
-  {
    "id": "k17",
    "type": "trErgo",
    "name": "Tuoli",
@@ -376,30 +293,6 @@
    "rot": 0,
    "color": "#8d98a3",
    "code": "C30BL-ESD"
-  },
-  {
-   "id": "k17",
-   "type": "trErgo",
-   "name": "Tuoli",
-   "x": 1230,
-   "y": 900,
-   "w": 46,
-   "h": 47,
-   "rot": 0,
-   "color": "#8d98a3",
-   "code": "C30BL-ESD"
-  },
-  {
-   "id": "k18",
-   "type": "trConceptErgo",
-   "name": "Concept Ergo",
-   "x": 1450,
-   "y": 980,
-   "w": 150,
-   "h": 75,
-   "rot": 180,
-   "color": "#dadfdf",
-   "code": "CE15075EL-49"
   },
   {
    "id": "k18",
@@ -426,30 +319,6 @@
    "code": "C30BL-ESD"
   },
   {
-   "id": "k19",
-   "type": "trErgo",
-   "name": "Tuoli",
-   "x": 1450,
-   "y": 900,
-   "w": 46,
-   "h": 47,
-   "rot": 0,
-   "color": "#8d98a3",
-   "code": "C30BL-ESD"
-  },
-  {
-   "id": "k20",
-   "type": "trRRT",
-   "name": "Kelavaunu",
-   "x": 500,
-   "y": 800,
-   "w": 110,
-   "h": 53,
-   "rot": 0,
-   "color": "#dadfdf",
-   "code": "RRT ESD"
-  },
-  {
    "id": "k20",
    "type": "trRRT",
    "name": "Kelavaunu",
@@ -472,29 +341,6 @@
    "rot": 0,
    "color": "#dadfdf",
    "code": "RRT ESD"
-  },
-  {
-   "id": "k21",
-   "type": "trRRT",
-   "name": "Kelavaunu",
-   "x": 500,
-   "y": 880,
-   "w": 110,
-   "h": 53,
-   "rot": 0,
-   "color": "#dadfdf",
-   "code": "RRT ESD"
-  },
-  {
-   "id": "k22",
-   "type": "palletRow",
-   "name": "Lavapaikkarivi",
-   "x": 1755,
-   "y": 960,
-   "w": 360,
-   "h": 130,
-   "rot": 0,
-   "color": "#f5b800"
   },
   {
    "id": "k22",

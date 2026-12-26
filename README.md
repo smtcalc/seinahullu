@@ -27,6 +27,7 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | `js/machines.js` | Elektroniikkatuotannon koneet: mitat, liitännät ja huoltotilat |
 | `js/custom.js` | Omat kalusteet ja koneet sekä Omat-kirjasto |
 | `js/line.js` | Tuotantolinjat: tarttuminen kuljettimeen, linjan tiedot ja huoltotilojen tarkistus |
+| `js/list.js` | Laiteluettelo CSV-tiedostona |
 | `js/render.js` | Suunnitelma → SVG (näyttö, vienti ja tulostus) |
 | `js/editor.js` | Työkalut, tarttuminen, hiiri, kosketus ja näppäimistö |
 | `js/export.js` | JSON-, PNG- ja SVG-tiedostot sekä tulostus |

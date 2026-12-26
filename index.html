@@ -45,7 +45,7 @@
     <button id="btn-save" data-icon="save" title="Tallenna projekti .json-tiedostoon (Ctrl+S)"><span>Tallenna</span></button>
     <button id="btn-clear" data-icon="trash" title="Tyhjennä koko suunnitelma"><span>Tyhjennä</span></button>
   </div>
-  <button id="btn-export" class="primary" data-icon="image" title="Lataa kuvana tai tulosta"><span>Vie kuva</span></button>
+  <button id="btn-export" class="primary" data-icon="image" title="Lataa kuva tai laiteluettelo, tai tulosta"><span>Vie</span></button>
 </header>
 
 <main class="workspace">
@@ -107,21 +107,24 @@
     <div class="export-body">
       <div id="export-preview" class="export-preview"></div>
       <div>
-        <fieldset class="segmented"><legend>Muoto</legend>
+        <fieldset class="segmented formats"><legend>Muoto</legend>
           <label><input type="radio" name="format" value="png" checked><span>PNG</span></label>
           <label><input type="radio" name="format" value="svg"><span>SVG</span></label>
           <label><input type="radio" name="format" value="print"><span>Tulosta / PDF</span></label>
+          <label><input type="radio" name="format" value="list"><span>Laiteluettelo</span></label>
         </fieldset>
         <label class="field" data-for="png"><span>Kuvan koko</span>
           <select name="size"><option value="2400">2400 px, näytölle</option><option value="4800" selected>4800 px, painolaatu</option></select></label>
         <label class="field" data-for="print"><span>Mittakaava (A4)</span>
           <select name="scale"><option value="0">Sovita sivulle</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option></select></label>
+        <div id="export-layers">
         <label class="check"><input type="checkbox" name="dims" checked>Mitat</label>
         <label class="check"><input type="checkbox" name="areas" checked>Pinta-alat</label>
         <label class="check"><input type="checkbox" name="furniture" checked>Kalusteet</label>
         <label class="check"><input type="checkbox" name="floor" checked>Lattiamerkinnät</label>
         <label class="check"><input type="checkbox" name="grid">Ruudukko</label>
         <label class="check"><input type="checkbox" name="title" checked>Otsikko ja mittajana</label>
+        </div>
         <p id="export-note" class="note"></p>
       </div>
     </div>
@@ -143,6 +146,7 @@
 <script src="js/machines.js"></script>
 <script src="js/custom.js"></script>
 <script src="js/line.js"></script>
+<script src="js/list.js"></script>
 <script src="js/render.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/export.js"></script>
