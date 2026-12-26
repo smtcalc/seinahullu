@@ -32,6 +32,12 @@ function label(x, y, text, size, color, theme, { rot = 0, weight = 400, anchor =
     `stroke-opacity=".85" stroke-linejoin="round" paint-order="stroke">${esc(text)}</text>`;
 }
 
+/** Kalusteen symboli alueella 0..w × 0..h, tarvittaessa peilattuna. */
+function symbolSvg(f) {
+  const svg = FURNITURE_TYPES[f.type].draw(f.w, f.h, f.color, f);
+  return f.mirror ? `<g transform="translate(${n2(f.w)} 0) scale(-1 1)">${svg}</g>` : svg;
+}
+
 /**
  * @param {object} o
  *   px      yhden näyttöpikselin koko senttimetreinä; tekstien vähimmäiskoko määräytyy siitä
@@ -62,10 +68,11 @@ function renderScene({ px, theme, layers, editing = false }) {
       const type = FURNITURE_TYPES[f.type];
       out.push(`<g data-id="${f.id}" transform="translate(${n2(f.x)} ${n2(f.y)}) rotate(${n2(f.rot)}) translate(${n2(-f.w / 2)} ${n2(-f.h / 2)})" ` +
         `fill="${f.color}" stroke="#39434d" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">` +
-        (!editing ? '' : type.edgeHit
+        (!editing ? '' : type.custom ? '<g>'      // osuma-ala on kohteen oma muoto, ei L:n puuttuva kulma
+          : type.edgeHit
           ? `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="none" stroke="transparent" stroke-width="${n2(Math.max(20, 16 * px))}"/><g pointer-events="none">`
           : `<rect width="${n2(f.w)}" height="${n2(f.h)}" fill="transparent" stroke="none"/><g>`) +
-        (f.mirror ? `<g transform="translate(${n2(f.w)} 0) scale(-1 1)">${type.draw(f.w, f.h, f.color)}</g>` : type.draw(f.w, f.h, f.color)) + (editing ? '</g></g>' : '</g>'));
+        symbolSvg(f) + (editing ? '</g></g>' : '</g>'));
     }
   };
   drawFurniture(visible.filter(f => level(f) === 0));
@@ -91,7 +98,8 @@ function renderScene({ px, theme, layers, editing = false }) {
 
   /* Kalusteiden nimet */
   for (const f of visible) {
-    const { caption } = FURNITURE_TYPES[f.type];     // aluemerkinnän nimi näkyy aina
+    const { caption, custom } = FURNITURE_TYPES[f.type];     // aluemerkinnän ja oman kohteen nimi näkyy aina
+    if (custom) { if (f.name) out.push(customLabel(f, smallSize, theme)); continue; }
     // Nimi yläreunaan, jotta alueella olevat tavarat eivät jää sen alle.
     const y = caption ? Math.min(f.y, Math.min(...itemPoints('furniture', f).map(p => p.y)) + nameSize * 0.9 + 12) : f.y;
     if (f.name && (caption || layers.showNames)) out.push(label(f.x, y, f.name, caption ? nameSize * 0.9 : smallSize, theme.ink, theme, { weight: caption ? 600 : 400 }));

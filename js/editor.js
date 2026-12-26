@@ -12,7 +12,7 @@ const view = { x: -100, y: -100, zoom: 1 };      // vasen yläkulma (cm) ja px/c
 const ZOOM_MIN = 0.05, ZOOM_MAX = 8, SNAP_PX = 12;
 
 let tool = 'select';           // select | wall | room | text | dim | line | place
-let placing = null;            // { kind: 'openings'|'furniture', type } kun tool = 'place'
+let placing = null;            // { kind: 'openings'|'furniture', type, preset }, preset = Omat-kirjaston kohde; kun tool = 'place'
 let gesture = null;            // meneillään oleva raahaus
 let draft = null;              // keskeneräinen seinä tai mittajana
 let typedLength = '';          // seinää piirtäessä näppäilty pituus
@@ -226,7 +226,7 @@ function renderOverlay(px, theme) {
       out.push(`<g opacity=".8">${openingSvg(ghost, wallById(ghost.wallId), theme)}</g>`);
     } else if (ghost) {
       out.push(`<g opacity=".7" fill="${ghost.color}" stroke="${ACCENT}" stroke-width="1.4" transform="translate(${n2(ghost.x)} ${n2(ghost.y)}) translate(${n2(-ghost.w / 2)} ${n2(-ghost.h / 2)})">` +
-        FURNITURE_TYPES[ghost.type].draw(ghost.w, ghost.h, ghost.color) + '</g>');
+        symbolSvg(ghost) + '</g>');
     }
   }
   return out.join('');
@@ -384,8 +384,12 @@ function makePlacement(p) {
     return { id: 'ghost', type: placing.type, wallId: wall.id, pos: q, width: type.width, flipX: false, flipY: side < 0 };
   }
   const type = FURNITURE_TYPES[placing.type];
-  const f = { id: 'ghost', type: placing.type, name: type.caption ? '' : type.name, w: type.w, h: type.h, rot: 0, color: type.color, x: 0, y: 0 };
+  const f = { id: 'ghost', type: placing.type, name: type.caption ? '' : type.name, w: type.w, h: type.h, rot: 0, color: type.color, x: 0, y: 0, ...type.defaults };
   if (type.models) f.code = type.initial;
+  if (placing.preset) {
+    delete f.code;
+    Object.assign(f, ownFields(placing.preset));
+  }
   return Object.assign(f, snapFurniture(f, p.x, p.y, p));
 }
 
@@ -407,10 +411,12 @@ function placeItem(p) {
     toast(`Seinä on liian lyhyt: aukko on ${formatLength(item.width)} leveä.`);
     return;
   }
+  const blank = placing.kind === 'furniture' && !placing.preset && FURNITURE_TYPES[placing.type].custom;
   item.id = newId(placing.kind === 'openings' ? 'o' : 'f');
   doc[placing.kind].push(item);
   setTool('select');
   selection = [item.id];
+  if (blank) focusField('name');         // tyhjälle pohjalle annetaan heti nimi
   commit();
   revealSelection();
 }

@@ -3,8 +3,8 @@
    export.js – projektitiedosto (.json), kuvat (.png/.svg) ja tulostus
    ========================================================================== */
 
-function download(blob, extension) {
-  const base = doc.name.trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, '-') || 'pohjapiirustus';
+function download(blob, extension, name = doc.name) {
+  const base = name.trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, '-') || 'pohjapiirustus';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `${base}.${extension}`;
@@ -22,7 +22,9 @@ function saveProjectFile() {
 }
 
 const fileInput = document.getElementById('file-input');
-const openProjectFile = () => fileInput.click();
+let wantLibrary = false;       // avattiinko tiedostovalinta kirjaston Tuo-painikkeesta
+const openProjectFile = () => { wantLibrary = false; fileInput.click(); };
+const openLibraryFile = () => { wantLibrary = true; fileInput.click(); };
 
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files[0];
@@ -32,6 +34,7 @@ fileInput.addEventListener('change', async () => {
     let data;
     try { data = JSON.parse(await file.text()); }
     catch (err) { throw new Error('Tiedosto ei ole kelvollista JSON-muotoa.'); }
+    if (wantLibrary || data?.format === OWN_FORMAT) { importOwn(data); return; }
     replaceDoc(normalizeDoc(data));
     setTool('select');
     zoomToFit();

@@ -163,6 +163,12 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
 .library-switch { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0 0; }
 .panel h3 { margin: 4px 0 0; font-size: inherit; }
 .library > .note { margin-top: 10px; }
+.library-switch button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.library > .actions { margin-top: 14px; }
+.own-tile { position: relative; display: grid; }
+.own-tile .remove { position: absolute; top: 2px; right: 2px; width: 26px; min-height: 26px; padding: 0; color: var(--muted); background: var(--panel); }
+.own-tile .remove:hover { color: var(--ink); background: var(--hover); }
+.own-tile .icon svg { width: 14px; height: 14px; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent); }
 
 /* ---------- Kelluvat paneelit ----------
@@ -227,6 +233,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
   .library h2, .library > .note { display: none; }
   .library-switch { flex: none; flex-direction: column; margin: 0; }
   .library .field { margin: 0; min-width: 120px; }
+  .library > .actions { flex: none; margin: 0; }
   .tiles, .presets { display: flex; }
   .presets button { gap: 8px; }
   .tile { width: 92px; flex: none; min-height: 86px; touch-action: pan-x; }

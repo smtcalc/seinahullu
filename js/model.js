@@ -100,6 +100,7 @@ function normalizeDoc(raw) {
       w: num(f.w, type.w, 5, MAX_ITEM_SIZE), h: num(f.h, type.h, 5, MAX_ITEM_SIZE),
       rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color), ...code
     });
+    if (type.custom) Object.assign(doc.furniture.at(-1), customFields(f, type, num, str));
     if (type.inline && f.mirror === true) doc.furniture.at(-1).mirror = true;
     if (type.machine && f.service && typeof f.service === 'object') {
       doc.furniture.at(-1).service = Object.fromEntries(Object.keys(SERVICE_SIDES)

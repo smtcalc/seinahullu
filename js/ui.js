@@ -28,6 +28,7 @@ const ICONS = {
   rotate: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
   flipX: 'M12 3v18M9 7 3 17h6zM15 7l6 10h-6z', flipY: 'M3 12h18M7 9 17 3v6zM7 15l10 6v-6z',
   front: 'M12 19V5M6 11l6-6 6 6', back: 'M12 5v14M6 13l6 6 6-6',
+  bookmark: 'M6 3h12v18l-6-5-6 5z', close: 'M6 6l12 12M18 6 6 18',
   collapse: 'M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3', chevron: 'm6 9 6 6 6-6'
 };
 
@@ -49,6 +50,18 @@ function toast(message) {
   $('toast').hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+
+/** Kysymysikkuna. Palauttaa valitun painikkeen arvon, tai '' jos käyttäjä peruu. */
+function ask(title, text, choices) {
+  const dialog = $('dialog-ask');
+  $('ask-title').textContent = title;
+  $('ask-text').textContent = text;
+  $('ask-buttons').replaceChildren(el('button', { value: '' }, 'Peruuta'),
+    ...choices.map(([value, name], i) => el('button', { value, className: i === choices.length - 1 ? 'primary' : '' }, name)));
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
 }
 
 /* ---------- Työkalut ja kirjasto ---------- */
@@ -116,17 +129,18 @@ function lineTile(style) {
 const THICKNESSES = [['Ulkoseinä', 20], ['Kantava seinä', 15], ['Väliseinä', 10]];
 
 /** Kirjastolaatta: raahaa piirustukseen, tai klikkaa ja osoita paikka. */
-function libraryTile(kind, type) {
-  const def = (kind === 'openings' ? OPENING_TYPES : FURNITURE_TYPES)[type];
-  const tile = el('button', { type: 'button', className: 'tile', 'data-type': type, title: `${def.name}: raahaa piirustukseen tai klikkaa ja osoita paikka` });
-  const arm = () => setTool('place', { kind, type });
+function libraryTile(kind, type, preset = null) {
+  const base = (kind === 'openings' ? OPENING_TYPES : FURNITURE_TYPES)[type];
+  const def = preset ? { ...base, ...preset } : { ...base, ...base.defaults, type };
+  const tile = el('button', { type: 'button', className: 'tile', 'data-type': preset ? 'own:' + preset.id : type, title: `${def.name}: raahaa piirustukseen tai klikkaa ja osoita paikka` });
+  const arm = () => setTool('place', { kind, type, preset });
 
   const art = kind === 'openings'
     ? { box: `${-def.width / 2 - 8} -16 ${def.width + 16} ${Math.max(60, type === 'door' ? 118 : 100)}`,
         svg: `<path d="M${-def.width / 2 - 8} -10H${def.width / 2 + 8}V10H${-def.width / 2 - 8}Z" fill="var(--ink)"/>` +
           `<g fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"><rect x="${-def.width / 2}" y="-11" width="${def.width}" height="22" stroke="none"/>${def.draw(def.width, 20)}</g>` }
     : { box: `-4 -4 ${def.w + 8} ${def.h + 8}`,
-        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${def.draw(def.w, def.h, def.color)}</g>` };
+        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${symbolSvg(def)}</g>` };
   tile.innerHTML = `<svg viewBox="${art.box}" aria-hidden="true">${art.svg}</svg>`;
   // Pehmeä tavuviiva yhdyssanan saumaan, jotta pitkä nimi katkeaa siististi.
   tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli|syöttäjä|purkaja|kuljetin)/gu, '$1\u00ad')));
@@ -145,11 +159,20 @@ function libraryTile(kind, type) {
   return tile;
 }
 
+/** Omat-kirjaston laatta: kohde ja poistopainike. */
+function ownTile(id) {
+  const item = ownItems.find(o => o.id === id), remove = `Poista kirjastosta: ${item.name}`;
+  return el('div', { className: 'own-tile' }, libraryTile('furniture', item.type, item),
+    el('button', { type: 'button', className: 'remove', title: remove, 'aria-label': remove, onclick: () => removeOwn(item) }, icon('close')));
+}
+
+const furnitureTile = t => (t.startsWith('line:') ? lineTile(t.slice(5)) : t.startsWith('own:') ? ownTile(t.slice(4)) : libraryTile('furniture', t));
+
 let libraryKey = '';
 function refreshLibrary() {
   if (tool === 'wall') libraryTab = null;
   const mode = tool === 'wall' ? 'wall' : libraryTab;
-  const key = mode === 'wall' ? 'wall' + prefs.wallThickness : mode === 'furniture' ? 'furniture' + prefs.library : String(mode);
+  const key = mode === 'wall' ? 'wall' + prefs.wallThickness : mode === 'furniture' ? 'furniture' + prefs.library + (prefs.library === 'own' ? ownRev : '') : String(mode);
   if (key !== libraryKey) {                // laatat rakennetaan vain, kun sisältö vaihtuu
     libraryKey = key;
     const box_ = $('library');
@@ -170,7 +193,11 @@ function refreshLibrary() {
           onclick: () => { prefs.library = id; savePrefs(); setTool('select'); } }, l.name))));
       if (library.note) box_.append(el('p', { className: 'note' }, library.note));
       for (const [name, types] of library.groups) {
-        box_.append(el('h2', {}, name), el('div', { className: 'tiles' }, types.map(t => (t.startsWith('line:') ? lineTile(t.slice(5)) : libraryTile('furniture', t)))));
+        box_.append(el('h2', {}, name), types.length ? el('div', { className: 'tiles' }, types.map(furnitureTile)) : el('p', { className: 'note' }, 'Ei vielä tallennettuja kohteita.'));
+      }
+      if (prefs.library === 'own') {
+        box_.append(el('div', { className: 'actions' }, iconButton('open', 'Tuo', openLibraryFile, 'Tuo kirjasto .json-tiedostosta'),
+          iconButton('save', 'Vie', exportOwn, 'Tallenna kirjasto .json-tiedostoon')));
       }
     }
     box_.scrollTop = 0; box_.scrollLeft = 0;
@@ -188,20 +215,22 @@ function refreshLibrary() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
   }
-  for (const t of $('library').querySelectorAll('.tile')) t.classList.toggle('on', t.dataset.type === (tool === 'line' ? 'line:' + prefs.lineStyle : tool === 'place' && placing.type));
+  for (const t of $('library').querySelectorAll('.tile')) t.classList.toggle('on', t.dataset.type === (tool === 'line' ? 'line:' + prefs.lineStyle : tool === 'place' && (placing.preset ? 'own:' + placing.preset.id : placing.type)));
 }
 
 /* ---------- Lomakekentät ---------- */
 
 const decimal = v => String(round1(v)).replace('.', ',');
 
-function numberField(key, name, value, unit, min, max, apply) {
-  const input = el('input', { type: 'text', inputMode: 'decimal', value: decimal(value), 'data-key': key, autocomplete: 'off' });
+/** optional: kentän saa jättää tyhjäksi, jolloin arvo on null. */
+function numberField(key, name, value, unit, min, max, apply, optional = false) {
+  const input = el('input', { type: 'text', inputMode: 'decimal', value: value === null ? '' : decimal(value), 'data-key': key, autocomplete: 'off' });
   // Enter, kentästä poistuminen ja change voivat kaikki laueta samasta syötteestä: kirjataan vain kerran.
   let applied = input.value;
   const submit = () => {
     if (input.value === applied) return;
     const v = parseNumber(input.value);
+    if (optional && !input.value.trim()) { applied = input.value; apply(null); return; }
     if (v === null) { input.value = applied; toast('Kirjoita mitta numeroina, esimerkiksi 345.'); return; }
     applied = input.value;
     apply(clamp(v, min, max));
@@ -303,8 +332,8 @@ function panelContent() {
         iconButton('flipX', 'Vaihda kätisyys', () => set('flipX')(!item.flipX)), iconButton('flipY', 'Vaihda puoli', () => set('flipY')(!item.flipY))));
     }
   } else if (kind === 'furniture') {
-    const { models, note, generic, caption, colors, machine, inline } = FURNITURE_TYPES[item.type], model = modelOf(item);
-    out.push(textField('name', caption ? 'Nimi, näkyy piirustuksessa' : 'Nimi', item.name, set('name')));
+    const { models, note, generic, caption, custom, colors, machine, inline } = FURNITURE_TYPES[item.type], model = modelOf(item);
+    out.push(textField('name', caption || custom ? 'Nimi, näkyy piirustuksessa' : 'Nimi', item.name, set('name')));
     if (models) {
       const options = models.map(m => [m.code, m.label]);
       if (!model) options.unshift(['', generic ? 'Oma koko' : 'Oma koko, ei tuotekoodia']);
@@ -317,15 +346,19 @@ function panelContent() {
       out.push(selectField('Levyn kulkusuunta', [['', 'Vasemmalta oikealle'], ['1', 'Oikealta vasemmalle']], item.mirror ? '1' : '',
         change(id, (o, v) => { if (v) o.mirror = true; else delete o.mirror; })));
     }
+    if (custom) out.push(...customPanel(id, item));
     if (machine) {
       const service = serviceOf(item);
       const side = key => numberField('service-' + key, SERVICE_SIDES[key], service[key], 'cm', 0, 1000, change(id, (o, v) => { o.service = { ...serviceOf(o), [key]: v }; }));
       out.push(el('h3', {}, 'Huoltotila koneen ympärillä'), row(side('front'), side('back')), row(side('left'), side('right')));
     }
+    if (custom && machine) out.push(...detailsPanel(id, item));
+    if (custom) out.push(el('h3', {}, 'Koko ja väri'));
     out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, MAX_ITEM_SIZE, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, MAX_ITEM_SIZE, set('h'))),
       numberField('rot', 'Kiertokulma', item.rot, '°', -360, 360, change(id, (o, v) => { o.rot = (v + 360) % 360; })),
       colorField(item.color, colors || FURNITURE_COLORS, set('color')),
-      el('div', { className: 'actions' }, iconButton('front', 'Eteen', () => restack(id, true), 'Tuo päällimmäiseksi'), iconButton('back', 'Taakse', () => restack(id, false), 'Vie alimmaiseksi')));
+      el('div', { className: 'actions' }, iconButton('front', 'Eteen', () => restack(id, true), 'Tuo päällimmäiseksi'), iconButton('back', 'Taakse', () => restack(id, false), 'Vie alimmaiseksi'),
+        iconButton('bookmark', 'Tallenna kirjastoon', () => saveToOwn(findItem(id).item), 'Tallenna Omat-kirjastoon, josta sen saa kaikkiin piirustuksiin')));
   } else if (kind === 'rooms') {
     const face = faceAt(item.x, item.y);
     out.push(textField('name', 'Nimi', item.name, change(id, (o, v) => { o.name = v.trim() || 'Huone'; }), { list: 'room-names' }));
@@ -350,6 +383,36 @@ function panelContent() {
   }
   out.push(actionRow);
   return out;
+}
+
+/** Oman kohteen muoto ja koneen kulkusuunta. */
+function customPanel(id, item) {
+  const out = [selectField('Muoto', Object.entries(SHAPES), item.shape, change(id, (f, v) => {
+    f.shape = v;
+    if (v === 'L') Object.assign(f, { corner: 'fr', notch: { w: round1(f.w / 2), h: round1(f.h / 2) } });
+    else { delete f.corner; delete f.notch; }
+  }))];
+  if (item.shape === 'L') {
+    const n = notchOf(item);
+    const side = (key, name, size) => numberField('notch-' + key, name, n[key], 'cm', 1, Math.max(1, size - 5), change(id, (f, v) => { f.notch = { ...notchOf(f), [key]: v }; }));
+    out.push(selectField('Puuttuva kulma', Object.entries(CORNERS), item.corner, change(id, (f, v) => { f.corner = v; })),
+      row(side('w', 'Kulman leveys', item.w), side('h', 'Kulman pituus', item.h)));
+  }
+  if (item.flow) out.push(selectField('Levyn kulkusuunta', Object.entries(FLOWS), item.flow, change(id, (f, v) => { f.flow = v; })));
+  return out;
+}
+
+/** Oman koneen vapaaehtoiset tiedot. */
+function detailsPanel(id, item) {
+  const apply = key => change(id, (f, v) => {
+    const { [key]: old, ...rest } = f.details || {};
+    const value = typeof v === 'string' ? v.trim() : v;
+    if (value) rest[key] = value;
+    if (Object.keys(rest).length) f.details = rest; else delete f.details;
+  });
+  return [el('h3', {}, 'Tiedot, voit jättää tyhjäksi'), ...DETAILS.map(([key, name, unit, max]) => (unit
+    ? numberField('detail-' + key, name, item.details?.[key] ?? null, unit, 0, max, apply(key), true)
+    : textField('detail-' + key, name, item.details?.[key] ?? '', apply(key), key === 'note' ? { multiline: true, max: 300 } : {})))];
 }
 
 /** Paneeli, kun mitään ei ole valittu: huoneluettelo. */
@@ -383,12 +446,14 @@ function restack(id, front) {
 }
 
 let panelQueued = false;
+let panelPressed = false;      // painallus paneelin painikkeessa on kesken
 /** Paneeli rakennetaan tapahtuman jälkeen, jotta Tab-siirtymä kentästä toiseen toimii. */
 function refreshPanelSoon() {
   if (panelQueued) return;
   panelQueued = true;
   setTimeout(() => {
     panelQueued = false;
+    if (panelPressed) return;               // painike ei saa vaihtua ennen kuin klikkaus on valmis
     const panel = $('properties'), key = panel.contains(document.activeElement) && document.activeElement.dataset.key;
     panel.replaceChildren(...panelContent());
     panel.classList.toggle('has-selection', selection.length > 0);
@@ -528,6 +593,7 @@ function refreshUi() {
 
 function start() {
   loadFromStorage();
+  loadOwn();
   for (const b of document.querySelectorAll('[data-icon]')) b.prepend(icon(b.dataset.icon));
   $('properties').after(el('datalist', { id: 'room-names' }, ROOM_NAMES.map(n => el('option', { value: n }))));
   buildTools();
@@ -557,6 +623,10 @@ function start() {
   $('project-name').addEventListener('change', e => { doc.name = e.target.value.trim() || 'Nimetön pohjapiirustus'; commit(); });
   $('project-name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
+  $('properties').addEventListener('pointerdown', e => { panelPressed = !!e.target.closest('button'); });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, () => { if (panelPressed) { panelPressed = false; refreshPanelSoon(); } }, true);
+  }
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest('#view-menu, #btn-view')) closePopovers();
   });

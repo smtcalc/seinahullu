@@ -22,6 +22,7 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | `js/treston.js` | Treston ESD -kalusteet: mallit, mitat ja tuotekoodit |
 | `js/production.js` | Tuotantotilan merkinnät: lattiaviivat, alueet, lavat ja trukit |
 | `js/machines.js` | Elektroniikkatuotannon koneet: mitat, liitännät ja huoltotilat |
+| `js/custom.js` | Omat kalusteet ja koneet sekä Omat-kirjasto |
 | `js/render.js` | Suunnitelma → SVG (näyttö, vienti ja tulostus) |
 | `js/editor.js` | Työkalut, tarttuminen, hiiri, kosketus ja näppäimistö |
 | `js/export.js` | JSON-, PNG- ja SVG-tiedostot sekä tulostus |
@@ -37,9 +38,16 @@ Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 - `openings`: `type`, `wallId`, `pos` (keskikohdan etäisyys seinän alusta), `width`, `flipX`, `flipY`
 - `rooms`: `name`, `color` ja piste `x, y`; pinta-ala lasketaan seinien sisäpinnoista
 - `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color` ja Treston-tuotteilla `code`
+  - omilla kohteilla lisäksi `shape`, `corner`, `notch` ja koneilla `flow`, `details`, `service`
 - `texts`: `x, y, text, size`
 - `dims`: `x1, y1, x2, y2` ja sivusiirtymä `offset`
 - `lines`: lattiaviiva `x1, y1, x2, y2`, `width`, `color` ja `style` (`solid`, `dashed`, `hazard`)
+
+## Omat-kirjasto
+
+Omat kohteet ovat selaimen `localStorage`-avaimessa `seinahullu.kirjasto`, erillään projektista.
+Kirjaston voi viedä tiedostoon ja tuoda toiseen selaimeen (`format: "seinahullu-kirjasto"`).
+Tuonti lisää kohteita eikä koskaan korvaa vanhoja.
 
 ## Pikanäppäimet
 
