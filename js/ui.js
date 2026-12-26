@@ -27,7 +27,8 @@ const ICONS = {
   openings: 'M4 20V5M4 20h16M4 5a15 15 0 0 1 15 15', furniture: 'M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v7H3zM5 18v2M19 18v2',
   rotate: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
   flipX: 'M12 3v18M9 7 3 17h6zM15 7l6 10h-6z', flipY: 'M3 12h18M7 9 17 3v6zM7 15l10 6v-6z',
-  front: 'M12 19V5M6 11l6-6 6 6', back: 'M12 5v14M6 13l6 6 6-6'
+  front: 'M12 19V5M6 11l6-6 6 6', back: 'M12 5v14M6 13l6 6 6-6',
+  collapse: 'M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3', chevron: 'm6 9 6 6 6-6'
 };
 
 /** Kuvake on vakiomerkkijono, joten innerHTML on tässä turvallinen. */
@@ -55,10 +56,10 @@ function toast(message) {
 let libraryTab = null;         // null | 'openings' | 'furniture'
 
 const TOOLS = [
-  { id: 'select', name: 'Valitse ja siirrä', short: 'Valitse', key: 'V', run: () => setTool('select') },
+  { id: 'select', name: 'Valitse ja siirrä', short: 'Valitse', key: 'V', run: () => showLibrary(null) },
   { id: 'wall', name: 'Piirrä seinä', short: 'Seinä', key: 'S', run: () => setTool('wall') },
-  { id: 'openings', name: 'Ovet ja ikkunat', short: 'Ovet', key: 'O', run: () => showLibrary('openings') },
-  { id: 'furniture', name: 'Kalusteet', short: 'Kalusteet', key: 'K', run: () => showLibrary('furniture') },
+  { id: 'openings', name: 'Ovet ja ikkunat', short: 'Ovet', key: 'O', run: () => toggleLibrary('openings') },
+  { id: 'furniture', name: 'Kalusteet', short: 'Kalusteet', key: 'K', run: () => toggleLibrary('furniture') },
   { id: 'room', name: 'Nimeä huone', short: 'Huone', key: 'H', run: () => setTool('room') },
   { id: 'dim', name: 'Mittajana', short: 'Mitta', key: 'M', run: () => setTool('dim') },
   { id: 'text', name: 'Muistiinpano', short: 'Teksti', key: 'T', run: () => setTool('text') }
@@ -66,12 +67,34 @@ const TOOLS = [
 
 function buildTools() {
   $('tools').append(...TOOLS.map(t => el('button', { type: 'button', title: `${t.name} (${t.key})`, onclick: t.run, 'data-tool': t.id },
-    icon(t.id), el('span', { className: 'long' }, t.name), el('span', { className: 'short' }, t.short), el('kbd', {}, t.key))));
+    icon(t.id), el('span', { className: 'long' }, t.name), el('span', { className: 'short' }, t.short), el('kbd', {}, t.key))),
+    el('button', { type: 'button', id: 'btn-compact', onclick: () => setCompact(!prefs.toolsCompact) },
+      icon('collapse'), el('span', { className: 'long' }, 'Pienennä paneeli'), el('kbd', {}, 'P')));
+}
+
+/** Pienennetty työkalupaneeli näyttää vain kuvakkeet; kirjasto aukeaa niiden viereen. */
+function setCompact(compact) {
+  prefs.toolsCompact = compact;
+  savePrefs();
+  refreshUi();
+  requestRender();
+}
+
+/** P-näppäin: pienentää molemmat paneelit tai palauttaa ne. */
+function togglePanels() {
+  prefs.propsOpen = prefs.toolsCompact;
+  setCompact(!prefs.toolsCompact);
 }
 
 function showLibrary(tab) {
   libraryTab = tab;
   setTool('select');
+}
+
+/** Avoimen kirjaston painike sulkee kirjaston. */
+function toggleLibrary(tab) {
+  const open = libraryTab === tab && (tool === 'select' || tool === 'place');
+  showLibrary(open ? null : tab);
 }
 
 const THICKNESSES = [['Ulkoseinä', 20], ['Kantava seinä', 15], ['Väliseinä', 10]];
@@ -101,7 +124,7 @@ function libraryTile(kind, type) {
   tile.addEventListener('click', e => {
     if (e.detail !== 0) return;            // näppäimistöllä: kaluste näkymän keskelle
     arm();
-    if (kind === 'furniture') placeItem({ x: view.x + board.clientWidth / 2 / view.zoom, y: view.y + board.clientHeight / 2 / view.zoom });
+    if (kind === 'furniture') placeItem(visibleCenter());
   });
   return tile;
 }
@@ -136,7 +159,12 @@ function refreshLibrary() {
     }
     box_.scrollTop = 0; box_.scrollLeft = 0;
   }
-  for (const b of $('tools').children) {
+  document.querySelector('.left').classList.toggle('compact', prefs.toolsCompact);
+  const compactTitle = prefs.toolsCompact ? 'Laajenna paneeli (P)' : 'Pienennä paneeli (P)';
+  $('btn-compact').title = compactTitle;
+  $('btn-compact').setAttribute('aria-label', compactTitle);
+  $('btn-compact').setAttribute('aria-expanded', !prefs.toolsCompact);
+  for (const b of $('tools').querySelectorAll('[data-tool]')) {
     const id = b.dataset.tool;
     const on = tool === 'place' ? id === placing.kind
       : tool === 'select' && libraryTab ? id === libraryTab : id === tool;
@@ -225,12 +253,12 @@ function panelContent() {
   if (!(single && kind === 'rooms')) actions.push(iconButton('copy', 'Kopioi', duplicateSelection, 'Kopioi (Ctrl+D)'));
   actions.push(iconButton('trash', 'Poista', deleteSelection, 'Poista (Delete)'));
   const actionRow = el('div', { className: 'actions' }, actions);
-  if (!single) return [el('h2', {}, `${found.length} kohdetta valittu`), actionRow];
+  if (!single) return [panelHead(`${found.length} kohdetta valittu`, 'propsOpen'), actionRow];
 
   const id = item.id;
   const set = key => change(id, (o, v) => { o[key] = v; });
   const title = kind === 'openings' ? OPENING_TYPES[item.type].name : kind === 'furniture' ? FURNITURE_TYPES[item.type].name : KIND_NAMES[kind];
-  const out = [el('h2', {}, title)];
+  const out = [panelHead(title, 'propsOpen')];
 
   if (kind === 'walls') {
     out.push(numberField('length', 'Pituus (keskilinja)', wallLength(item), 'cm', 5, 100000, change(id, (w, v) => setWallLength(w, v))));
@@ -294,19 +322,25 @@ function panelContent() {
 /** Paneeli, kun mitään ei ole valittu: huoneluettelo. */
 function projectSummary() {
   const faces = geometry().faces, total = faces.reduce((s, f) => s + f.area, 0);
-  const out = [el('h2', {}, 'Suunnitelma')];
-  if (!faces.length) {
-    out.push(el('p', { className: 'note' }, 'Huoneet ja pinta-alat näkyvät tässä, kun seinät muodostavat suljetun alueen.'));
-  } else {
-    out.push(el('div', { className: 'room-list' }, faces.map(face => {
+  if (!faces.length) return [];
+  return [
+    panelHead('Huoneet', 'roomsOpen', formatArea(total)),
+    el('div', { className: 'room-list' }, faces.map(face => {
       const room = doc.rooms.find(r => faceAt(r.x, r.y) === face);
       return el('button', { type: 'button', title: room ? 'Valitse huone' : 'Anna huoneelle nimi', onclick: () => (room
         ? (setTool('select'), selection = [room.id], refreshUi(), requestRender()) : addRoom(face.center)) },
       el('span', { className: room ? '' : 'unnamed' }, room ? room.name : 'Nimeä huone'), el('b', {}, formatArea(face.area)));
-    })), info('Huonealat yhteensä', formatArea(total)));
-  }
-  out.push(el('p', { className: 'note' }, 'Valitse seinä, ovi tai kaluste, niin sen mitat aukeavat tähän.'));
-  return out;
+    }))
+  ];
+}
+
+/** Kelluvan paneelin otsikko, josta paneelin saa auki ja kiinni. pref = asetus, joka muistaa tilan. */
+function panelHead(title, pref, value = '') {
+  const open = prefs[pref];
+  return el('h2', { className: 'panel-head' }, el('button', {
+    type: 'button', 'aria-expanded': open, title: open ? 'Piilota' : 'Näytä', 'data-key': 'head',
+    onclick: () => { prefs[pref] = !open; savePrefs(); refreshPanelSoon(); requestRender(); }
+  }, el('span', {}, title), value && el('b', {}, value), icon('chevron')));
 }
 
 function restack(id, front) {
@@ -325,12 +359,15 @@ function refreshPanelSoon() {
     const panel = $('properties'), key = panel.contains(document.activeElement) && document.activeElement.dataset.key;
     panel.replaceChildren(...panelContent());
     panel.classList.toggle('has-selection', selection.length > 0);
+    panel.classList.toggle('collapsed', !(selection.length ? prefs.propsOpen : prefs.roomsOpen));
+    panel.classList.toggle('blank', !panel.childElementCount);
     if (key) panel.querySelector(`[data-key="${key}"]`)?.focus();
   }, 0);
 }
 
 /** Siirtää kohdistuksen paneelin kenttään, esim. uuden huoneen nimeen. */
 function focusField(key) {
+  prefs.propsOpen = true;
   setTimeout(() => {
     const field = $('properties').querySelector(`[data-key="${key}"]`);
     if (field) { field.focus(); field.select(); }
@@ -433,6 +470,9 @@ function updateStatus() {
   $('hint').textContent = HINTS[tool === 'place' ? placing.kind : draft?.kind === 'walls' ? 'drawing' : tool];
   $('coords').textContent = pointer ? `x ${formatLength(pointer.x)}   y ${formatLength(pointer.y)}` : '';
   $('zoom-value').textContent = `${Math.round(view.zoom * 100)} %`;
+  const { left, right } = panelInsets();
+  board.parentNode.style.setProperty('--left', `${left}px`);
+  board.parentNode.style.setProperty('--right', `${right}px`);
   $('empty').hidden = !isEmptyDoc() || !!draft;
   // Mittakaavajana: pyöreä pituus, joka on ruudulla 60–160 px.
   const cm = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(v => v * view.zoom >= 60) || 5000;

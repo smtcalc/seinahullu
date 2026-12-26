@@ -40,6 +40,6 @@ Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 
 ## Pikanäppäimet
 
-V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, T muistiinpano, R käännä,
+V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, T muistiinpano, P pienennä paneelit, R käännä,
 Ctrl+Z / Ctrl+Y kumoa ja tee uudelleen, Ctrl+D kopioi, Delete poista, nuolet siirrä (Shift = 1 cm),
 0 sovita näkyviin, Shift lukitsee suunnan, Alt ohittaa tarttumisen.

@@ -125,7 +125,8 @@ const history_ = { past: [], future: [], current: '' };
 /** Näyttöasetukset. Eivät kuulu projektiin eivätkä kumoamishistoriaan. */
 const prefs = {
   theme: 'light', showGrid: true, showDims: true, showAreas: true,
-  showFurniture: true, showNames: false, dimMode: 'faces', wallThickness: 20, library: 'home'
+  showFurniture: true, showNames: false, dimMode: 'faces', wallThickness: 20, library: 'home',
+  toolsCompact: false, propsOpen: true, roomsOpen: false
 };
 
 /** Etsii kohteen tunnisteella: { kind, item } tai null. */

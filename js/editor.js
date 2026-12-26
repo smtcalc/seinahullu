@@ -38,19 +38,68 @@ function zoomAt(factor, cx, cy) {
   requestRender();
 }
 
+/** Kelluvien paneelien peittämä leveys piirtoalueen reunoissa (px). Puhelimella paneelit eivät kellu. */
+function panelInsets() {
+  if (matchMedia('(max-width: 800px)').matches) return { left: 0, right: 0, top: 0 };
+  const edge = board.getBoundingClientRect().left;
+  const cards = [document.getElementById('tools'), document.getElementById('library')].filter(n => n.childElementCount);
+  const left = Math.max(...cards.map(n => n.getBoundingClientRect().right)) - edge;
+  const panel = document.getElementById('properties');
+  const open = selection.length ? prefs.propsOpen : prefs.roomsOpen && geometry().faces.length > 0;
+  // Kiinni oleva Huoneet-kortti vie tilaa vain yläreunasta.
+  return { left, right: open ? panel.offsetWidth + 12 : 0, top: !open && geometry().faces.length ? 40 : 0 };
+}
+
+/** Paneelien väliin jäävän näkyvän alueen keskipiste (cm). */
+function visibleCenter() {
+  const { left, right } = panelInsets();
+  return { x: view.x + (left + board.clientWidth - right) / 2 / view.zoom, y: view.y + board.clientHeight / 2 / view.zoom };
+}
+
 function zoomCenter(factor) {
-  zoomAt(factor, view.x + board.clientWidth / 2 / view.zoom, view.y + board.clientHeight / 2 / view.zoom);
+  const c = visibleCenter();
+  zoomAt(factor, c.x, c.y);
+}
+
+let panFrame = 0;
+/** Liu'uttaa näkymää sivusuunnassa; uusi hiiritoiminto keskeyttää liikkeen. */
+function glideX(targetX) {
+  cancelAnimationFrame(panFrame);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view.x = targetX; requestRender(); return; }
+  const from = view.x, t0 = performance.now();
+  const step = now => {
+    const t = clamp((now - t0) / 180, 0, 1);
+    view.x = from + (targetX - from) * (1 - (1 - t) ** 3);
+    requestRender();
+    if (t < 1) panFrame = requestAnimationFrame(step);
+  };
+  panFrame = requestAnimationFrame(step);
+}
+
+/** Siirtää näkymää, jos ainoa valittu kohde jäi ominaisuuspaneelin alle. */
+function revealSelection() {
+  setTimeout(() => {                   // paneeli on ehtinyt päivittyä
+    const found = selection.length === 1 && findItem(selection[0]);
+    if (!found || gesture || !panelInsets().right) return;
+    const panel = document.getElementById('properties').getBoundingClientRect(), r = board.getBoundingClientRect();
+    const pts = itemPoints(found.kind, found.item);
+    const xs = pts.map(p => (p.x - view.x) * view.zoom + r.left), ys = pts.map(p => (p.y - view.y) * view.zoom + r.top);
+    const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+    if (middle < panel.left || Math.min(...ys) > panel.bottom || Math.max(...ys) < panel.top) return;
+    glideX(view.x + (Math.min(Math.max(...xs), middle + 200) + 24 - panel.left) / view.zoom);
+  }, 20);
 }
 
 /** Sovittaa piirustuksen näkyviin. Tyhjällä pohjalla näytetään noin 10 metrin alue. */
 function zoomToFit() {
   const W = board.clientWidth, H = board.clientHeight;
   if (!W || !H) return;
+  cancelAnimationFrame(panFrame);
   const b = docBounds() || { x: 0, y: 0, w: 1000, h: 700 };
-  const pad = Math.min(60, W * 0.08);
-  view.zoom = clamp(Math.min((W - 2 * pad) / Math.max(b.w, 50), (H - 2 * pad) / Math.max(b.h, 50)), ZOOM_MIN, 2.5);
-  view.x = b.x + b.w / 2 - W / 2 / view.zoom;
-  view.y = b.y + b.h / 2 - H / 2 / view.zoom;
+  const pad = Math.min(60, W * 0.08), { left, right, top } = panelInsets(), free = Math.max(120, W - left - right);
+  view.zoom = clamp(Math.min((free - 2 * pad) / Math.max(b.w, 50), (H - top - 2 * pad) / Math.max(b.h, 50)), ZOOM_MIN, 2.5);
+  view.x = b.x + b.w / 2 - (left + free / 2) / view.zoom;
+  view.y = b.y + b.h / 2 - (H + top) / 2 / view.zoom;
   requestRender();
 }
 
@@ -342,6 +391,7 @@ function placeItem(p) {
   setTool('select');
   selection = [item.id];
   commit();
+  revealSelection();
 }
 
 function addRoom(p) {
@@ -359,6 +409,7 @@ function addRoom(p) {
   selection = [room.id];
   commit();
   focusField('name');
+  revealSelection();
 }
 
 function addText(p) {
@@ -368,6 +419,7 @@ function addText(p) {
   selection = [text.id];
   commit();
   focusField('text');
+  revealSelection();
 }
 
 /* ---------- Seinän ja mittajanan piirtäminen ----------
@@ -431,6 +483,7 @@ board.addEventListener('pointerdown', e => {
   // Kesken oleva kenttä kirjataan ennen kuin valinta vaihtuu.
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   closePopovers();
+  cancelAnimationFrame(panFrame);
   board.setPointerCapture(e.pointerId);
   const p = { ...eventPoint(e), ...modsOf(e) };
   pointer = p;
@@ -681,7 +734,7 @@ window.addEventListener('pointerup', e => {
       if (draft.chain) cancelGesture(); else draft.chain = true;
     }
     requestRender();
-  } else if (['move', 'end', 'resize', 'rotate', 'offset'].includes(g.type)) commit();
+  } else if (['move', 'end', 'resize', 'rotate', 'offset'].includes(g.type)) { commit(); revealSelection(); }
   else { requestRender(); refreshUi(); }
 });
 
@@ -694,6 +747,7 @@ window.addEventListener('pointercancel', e => {
 board.addEventListener('contextmenu', e => e.preventDefault());
 board.addEventListener('wheel', e => {
   e.preventDefault();
+  cancelAnimationFrame(panFrame);
   const p = eventPoint(e), unit = e.deltaMode === 1 ? 30 : 1;
   zoomAt(Math.exp(-clamp(e.deltaY * unit, -300, 300) * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
 }, { passive: false });
@@ -841,7 +895,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   const shortcuts = {
-    v: () => setTool('select'), s: () => setTool('wall'), h: () => setTool('room'), t: () => setTool('text'),
+    v: () => showLibrary(null), p: togglePanels, s: () => setTool('wall'), h: () => setTool('room'), t: () => setTool('text'),
     m: () => setTool('dim'), o: () => showLibrary('openings'), k: () => showLibrary('furniture'),
     r: () => selection.length && rotateSelection(e.shiftKey ? -90 : 90),
     delete: deleteSelection, backspace: deleteSelection,
