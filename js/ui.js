@@ -471,6 +471,8 @@ function start() {
   // Hiirellä klikattu painike ei jää kohdistetuksi, jotta välilyönti siirtää näkymää.
   document.addEventListener('click', e => { if (e.detail > 0) e.target.closest('button')?.blur(); });
 
+  // Vasta täällä, jotta piirto ei käynnisty ennen kuin kaikki skriptit on ladattu.
+  new ResizeObserver(requestRender).observe(board);
   applyTheme();
   setTool(isEmptyDoc() ? 'wall' : 'select');
   zoomToFit();

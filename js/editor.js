@@ -854,4 +854,3 @@ window.addEventListener('keyup', e => {
   if (e.key === 'Shift' && draft && pointer) { pointer.shift = false; updateDraft(pointer); requestRender(); }
 });
 window.addEventListener('blur', () => { spaceDown = false; });
-new ResizeObserver(requestRender).observe(board);
