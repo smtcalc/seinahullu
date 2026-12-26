@@ -155,6 +155,10 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
 .segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .segmented span { display: block; padding: 6px 8px; border-radius: 6px; text-align: center; white-space: nowrap; }
 .segmented input:checked + span { background: var(--tape); color: var(--on-tape); font-weight: 600; }
+.segmented button { flex: 1; min-height: 30px; }
+.segmented .on { background: var(--tape); color: var(--on-tape); font-weight: 600; }
+.library-switch { margin: 12px 0 0; }
+.library > .note { margin-top: 10px; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent); }
 
 /* ---------- Kapeat näytöt ---------- */
@@ -180,7 +184,8 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
   .library { display: flex; flex: none; align-items: center; gap: 8px; overflow: auto hidden; padding: 8px; }
   .library:not(:empty) { border-top: 0; border-bottom: 1px solid var(--line); }
   .library:empty { padding: 0; }
-  .library h2 { display: none; }
+  .library h2, .library > .note { display: none; }
+  .library-switch { flex: none; flex-direction: column; margin: 0; }
   .library .field { margin: 0; min-width: 120px; }
   .tiles, .presets { display: flex; }
   .presets button { gap: 8px; }

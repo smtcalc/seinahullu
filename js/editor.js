@@ -315,6 +315,7 @@ function makePlacement(p) {
   }
   const type = FURNITURE_TYPES[placing.type];
   const f = { id: 'ghost', type: placing.type, name: type.name, w: type.w, h: type.h, rot: 0, color: type.color, x: 0, y: 0 };
+  if (type.models) f.code = type.initial;
   return Object.assign(f, snapFurniture(f, p.x, p.y, p));
 }
 

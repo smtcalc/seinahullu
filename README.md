@@ -19,6 +19,7 @@ Avaa `index.html` selaimessa. Asennusta tai käännösvaihetta ei ole.
 | `js/model.js` | Tietomalli, tiedoston tarkistus, kumoaminen, välitallennus |
 | `js/geometry.js` | Seinien liitokset, huoneiden tunnistus ja pinta-alat |
 | `js/catalog.js` | Ovet, ikkunat, kalusteet ja esimerkkisuunnitelma |
+| `js/treston.js` | Treston ESD -kalusteet: mallit, mitat ja tuotekoodit |
 | `js/render.js` | Suunnitelma → SVG (näyttö, vienti ja tulostus) |
 | `js/editor.js` | Työkalut, tarttuminen, hiiri, kosketus ja näppäimistö |
 | `js/export.js` | JSON-, PNG- ja SVG-tiedostot sekä tulostus |
@@ -33,7 +34,7 @@ Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 - `walls`: keskilinja `x1, y1, x2, y2` ja `thickness`
 - `openings`: `type`, `wallId`, `pos` (keskikohdan etäisyys seinän alusta), `width`, `flipX`, `flipY`
 - `rooms`: `name`, `color` ja piste `x, y`; pinta-ala lasketaan seinien sisäpinnoista
-- `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color`
+- `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color` ja Treston-tuotteilla `code`
 - `texts`: `x, y, text, size`
 - `dims`: `x1, y1, x2, y2` ja sivusiirtymä `offset`
 

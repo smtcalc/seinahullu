@@ -92,10 +92,11 @@ function normalizeDoc(raw) {
   for (const f of list('furniture')) {
     if (!Object.hasOwn(FURNITURE_TYPES, f.type)) continue;
     const type = FURNITURE_TYPES[f.type];
+    const code = type.models?.some(m => m.code === f.code) ? { code: f.code } : {};
     doc.furniture.push({
       id: id(f.id, 'f'), type: f.type, name: str(f.name, type.name, 60), x: num(f.x, 0), y: num(f.y, 0),
       w: num(f.w, type.w, 5, 2000), h: num(f.h, type.h, 5, 2000),
-      rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color)
+      rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color), ...code
     });
   }
   for (const t of list('texts')) {
@@ -124,7 +125,7 @@ const history_ = { past: [], future: [], current: '' };
 /** Näyttöasetukset. Eivät kuulu projektiin eivätkä kumoamishistoriaan. */
 const prefs = {
   theme: 'light', showGrid: true, showDims: true, showAreas: true,
-  showFurniture: true, showNames: false, dimMode: 'faces', wallThickness: 20
+  showFurniture: true, showNames: false, dimMode: 'faces', wallThickness: 20, library: 'home'
 };
 
 /** Etsii kohteen tunnisteella: { kind, item } tai null. */

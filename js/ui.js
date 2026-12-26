@@ -109,7 +109,7 @@ let libraryKey = '';
 function refreshLibrary() {
   if (tool === 'wall') libraryTab = null;
   const mode = tool === 'wall' ? 'wall' : libraryTab;
-  const key = mode === 'wall' ? 'wall' + prefs.wallThickness : String(mode);
+  const key = mode === 'wall' ? 'wall' + prefs.wallThickness : mode === 'furniture' ? 'furniture' + prefs.library : String(mode);
   if (key !== libraryKey) {                // laatat rakennetaan vain, kun sisältö vaihtuu
     libraryKey = key;
     const box_ = $('library');
@@ -123,11 +123,17 @@ function refreshLibrary() {
     } else if (mode === 'openings') {
       box_.append(el('h2', {}, 'Ovet ja ikkunat'), el('div', { className: 'tiles' }, Object.keys(OPENING_TYPES).map(t => libraryTile('openings', t))));
     } else if (mode === 'furniture') {
-      for (const [name, types] of FURNITURE_GROUPS) {
+      if (!Object.hasOwn(LIBRARIES, prefs.library)) prefs.library = 'home';
+      const library = LIBRARIES[prefs.library];
+      box_.append(el('div', { className: 'segmented library-switch', role: 'group', 'aria-label': 'Kalustekirjasto' }, Object.entries(LIBRARIES).map(([id, l]) =>
+        el('button', { type: 'button', className: id === prefs.library ? 'on' : '', 'aria-pressed': id === prefs.library,
+          onclick: () => { prefs.library = id; savePrefs(); setTool('select'); } }, l.name))));
+      if (library.note) box_.append(el('p', { className: 'note' }, library.note));
+      for (const [name, types] of library.groups) {
         box_.append(el('h2', {}, name), el('div', { className: 'tiles' }, types.map(t => libraryTile('furniture', t))));
       }
     }
-    box_.scrollTop = 0;
+    box_.scrollTop = 0; box_.scrollLeft = 0;
   }
   for (const b of $('tools').children) {
     const id = b.dataset.tool;
@@ -175,6 +181,11 @@ function textField(key, name, value, apply, { multiline = false, list = null, ma
   input.addEventListener('change', () => apply(input.value));
   if (!multiline) input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
   return el('label', { className: 'field' }, el('span', {}, name), input);
+}
+
+function selectField(name, options, value, apply) {
+  return el('label', { className: 'field' }, el('span', {}, name),
+    el('select', { onchange: e => apply(e.target.value) }, options.map(([v, t]) => el('option', { value: v, selected: String(v) === String(value) }, t))));
 }
 
 function colorField(value, colors, apply) {
@@ -246,8 +257,16 @@ function panelContent() {
         iconButton('flipX', 'Vaihda kätisyys', () => set('flipX')(!item.flipX)), iconButton('flipY', 'Vaihda puoli', () => set('flipY')(!item.flipY))));
     }
   } else if (kind === 'furniture') {
-    out.push(textField('name', 'Nimi', item.name, set('name')),
-      row(numberField('w', 'Leveys', item.w, 'cm', 5, 2000, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, 2000, set('h'))),
+    const { models, note } = FURNITURE_TYPES[item.type], model = modelOf(item);
+    out.push(textField('name', 'Nimi', item.name, set('name')));
+    if (models) {
+      const options = models.map(m => [m.code, m.label]);
+      if (!model) options.unshift(['', 'Oma koko, ei tuotekoodia']);
+      out.push(selectField('Malli, leveys × syvyys mm', options, model ? model.code : '', change(id, applyModel)));
+      if (model) out.push(info('Tuotekoodi', model.code));
+      if (note) out.push(el('p', { className: 'note' }, note));
+    }
+    out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, 2000, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, 2000, set('h'))),
       numberField('rot', 'Kiertokulma', item.rot, '°', -360, 360, change(id, (o, v) => { o.rot = (v + 360) % 360; })),
       colorField(item.color, FURNITURE_COLORS, set('color')),
       el('div', { className: 'actions' }, iconButton('front', 'Eteen', () => restack(id, true), 'Tuo päällimmäiseksi'), iconButton('back', 'Taakse', () => restack(id, false), 'Vie alimmaiseksi')));
@@ -322,15 +341,13 @@ function focusField(key) {
 function buildViewMenu() {
   const toggle = (key, name) => el('label', { className: 'check' },
     el('input', { type: 'checkbox', checked: prefs[key], onchange: e => { prefs[key] = e.target.checked; savePrefs(); requestRender(); } }), name);
-  const choice = (name, options, value, apply) => el('label', { className: 'field' }, el('span', {}, name),
-    el('select', { onchange: e => apply(e.target.value) }, options.map(([v, t]) => el('option', { value: v, selected: String(v) === String(value) }, t))));
   $('view-menu').replaceChildren(
     toggle('showGrid', 'Ruudukko'), toggle('showDims', 'Mitat'), toggle('showAreas', 'Pinta-alat'),
     toggle('showFurniture', 'Kalusteet'), toggle('showNames', 'Kalusteiden nimet'), el('hr'),
-    choice('Ruudun koko', GRID_SIZES.map(g => [g, `${g} cm`]), doc.settings.grid, v => { doc.settings.grid = Number(v); commit(); }),
-    choice('Mittayksikkö', [['m', 'Metrit (3,45 m)'], ['cm', 'Senttimetrit (345 cm)']], doc.settings.unit, v => { doc.settings.unit = v; commit(); }),
-    choice('Seinämitat', [['faces', 'Sisä- ja ulkomitat'], ['center', 'Seinien keskilinjat']], prefs.dimMode, v => { prefs.dimMode = v; savePrefs(); requestRender(); }),
-    choice('Teema', [['light', 'Vaalea'], ['dark', 'Tumma']], prefs.theme, v => { prefs.theme = v; savePrefs(); applyTheme(); }));
+    selectField('Ruudun koko', GRID_SIZES.map(g => [g, `${g} cm`]), doc.settings.grid, v => { doc.settings.grid = Number(v); commit(); }),
+    selectField('Mittayksikkö', [['m', 'Metrit (3,45 m)'], ['cm', 'Senttimetrit (345 cm)']], doc.settings.unit, v => { doc.settings.unit = v; commit(); }),
+    selectField('Seinämitat', [['faces', 'Sisä- ja ulkomitat'], ['center', 'Seinien keskilinjat']], prefs.dimMode, v => { prefs.dimMode = v; savePrefs(); requestRender(); }),
+    selectField('Teema', [['light', 'Vaalea'], ['dark', 'Tumma']], prefs.theme, v => { prefs.theme = v; savePrefs(); applyTheme(); }));
 }
 
 function closePopovers() {
