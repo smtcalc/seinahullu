@@ -73,7 +73,7 @@
   {
    "id": "k1",
    "type": "mcAutoLoader",
-   "name": "Automaattisyöttäjä",
+   "name": "Syöttölaite",
    "x": 261.29999999999995,
    "y": 280,
    "w": 134,
@@ -190,7 +190,7 @@
   {
    "id": "k9",
    "type": "mcAutoUnloader",
-   "name": "Automaattipurkaja",
+   "name": "Vastaanottolaite",
    "x": 1738.7,
    "y": 280,
    "w": 134,

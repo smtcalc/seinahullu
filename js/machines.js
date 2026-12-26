@@ -130,17 +130,17 @@ const lightLoader = (w, h, y) => {
   return box(0, h * 0.12, lift, h * 0.66) + times(6, k => line(`M5 ${n2(h * (0.2 + k * 0.1))}H${n2(lift - 5)}`)) +
     box(lift, 0, w - lift, h * 0.9, 3) + glass(lift + 9, h * 0.2, w - lift - 18, h * 0.46) + rails(lift, w, y, 24) + screen(w * 0.62, h * 0.9, 24) + signal(w - 8, 8);
 };
-/** Piirtää syöttäjästä purkajan: makasiinit linjan loppupäähän. */
+/** Piirtää syöttölaitteesta vastaanottolaitteen: makasiinit linjan loppupäähän. */
 const flipped = draw => (w, h, y) => `<g transform="translate(${n2(w)} 0) scale(-1 1)">${draw(w, h, y)}</g>`;
 
 /* ---------- SMT-linja ---------- */
 
 const ED_RANGE = [910, 970], ED_LEVEL = ['Kuljetinkorkeus', '940 ± 30 mm'], MAGAZINE = [ED_LEVEL, ['Sähkö', '200–240 V, 0,8 kW'], ['Paineilma', '5–10 bar, 600 l/h']];
-machine('mcAutoLoader', 'Automaattisyöttäjä', [['Automatic Loader', 1340, 1370, , 1650]], loader, { inline: true, level: ED_RANGE, track: [0.28, 24], arrow: 0.71, specs: MAGAZINE, note: 'Electro Design K-017-0561.' });
-machine('mcAutoUnloader', 'Automaattipurkaja', [['Automatic Unloader', 1340, 1370, , 1650]], flipped(loader), { inline: true, level: ED_RANGE, track: [0.28, 24], arrow: 0.29, specs: MAGAZINE, note: 'Electro Design K-017-0562.' });
-machine('mcLightLoader', 'Kevytsyöttäjä', [['Light Loader', 1230, 913, , 1050]], lightLoader, { inline: true, level: ED_RANGE, track: [0.43, 24], arrow: 0.71, specs: MAGAZINE, note: 'Electro Design K-017-0764.' });
-machine('mcLightUnloader', 'Kevytpurkaja', [['Light Unloader', 1230, 913, , 1050]], flipped(lightLoader), { inline: true, level: ED_RANGE, track: [0.43, 24], arrow: 0.29, specs: MAGAZINE, note: 'Electro Design K-017-0765.' });
-machine('mcDestacker', 'Levypinon syöttäjä', [['Destacker', 600, 900, , 1211]],
+machine('mcAutoLoader', 'Automaattinen syöttölaite', [['Automatic Loader', 1340, 1370, , 1650]], loader, { inline: true, level: ED_RANGE, track: [0.28, 24], arrow: 0.71, specs: MAGAZINE, note: 'Electro Design K-017-0561.' });
+machine('mcAutoUnloader', 'Automaattinen vastaanottolaite', [['Automatic Unloader', 1340, 1370, , 1650]], flipped(loader), { inline: true, level: ED_RANGE, track: [0.28, 24], arrow: 0.29, specs: MAGAZINE, note: 'Electro Design K-017-0562.' });
+machine('mcLightLoader', 'Kevyt syöttölaite', [['Light Loader', 1230, 913, , 1050]], lightLoader, { inline: true, level: ED_RANGE, track: [0.43, 24], arrow: 0.71, specs: MAGAZINE, note: 'Electro Design K-017-0764.' });
+machine('mcLightUnloader', 'Kevyt vastaanottolaite', [['Light Unloader', 1230, 913, , 1050]], flipped(lightLoader), { inline: true, level: ED_RANGE, track: [0.43, 24], arrow: 0.29, specs: MAGAZINE, note: 'Electro Design K-017-0765.' });
+machine('mcDestacker', 'Levypinon syöttölaite', [['Destacker', 600, 900, , 1211]],
   (w, h, y) => box(0, 0, w, h, 3) + rails(0, w, y) + light(box(w * 0.18, h * 0.24, w * 0.64, h * 0.42)) + screen(w - 32, h - 22, 22) + signal(8, 8),
   { inline: true, level: ED_RANGE, track: [0.45, 40], specs: [ED_LEVEL, ['Sähkö', '100–240 V, 0,4 kW'], ['Paineilma', '6–10 bar, 500 l/h']], note: 'Electro Design K-017-2005.' });
 machine('mcEDStation', 'Linjatyöpiste', [['ED1200', 1200, 900, , 950], ['ED1800', 1800, 900, , 950]],
