@@ -181,6 +181,10 @@ function renderOverlay(px, theme) {
       out.push(`<path d="${pathOf(itemPoints(kind, item))}" ${stroke}/>`);
     }
   }
+  if (found.length && tool === 'select') {
+    const line = lineOf(found[0].item);
+    if (line && found.every(s => line.items.includes(s.item))) out.push(lineOverlay(line, px, theme));
+  }
   if (found.length === 1 && tool === 'select') {
     const hs = handlesFor(found[0]);
     const r = hs.find(h => h.name === 'rotate');
@@ -225,7 +229,7 @@ function renderOverlay(px, theme) {
     if (ghost && placing.kind === 'openings') {
       out.push(`<g opacity=".8">${openingSvg(ghost, wallById(ghost.wallId), theme)}</g>`);
     } else if (ghost) {
-      out.push(`<g opacity=".7" fill="${ghost.color}" stroke="${ACCENT}" stroke-width="1.4" transform="translate(${n2(ghost.x)} ${n2(ghost.y)}) translate(${n2(-ghost.w / 2)} ${n2(-ghost.h / 2)})">` +
+      out.push(`<g opacity=".7" fill="${ghost.color}" stroke="${ACCENT}" stroke-width="1.4" transform="translate(${n2(ghost.x)} ${n2(ghost.y)}) rotate(${n2(ghost.rot)}) translate(${n2(-ghost.w / 2)} ${n2(-ghost.h / 2)})">` +
         symbolSvg(ghost) + '</g>');
     }
   }
@@ -326,6 +330,8 @@ function snapFurniture(f, x, y, mod = {}) {
     }
     if (best) return best;
   }
+  const onLine = snapToLine(f, x, y);
+  if (onLine) return { x: onLine.x, y: onLine.y };
   if (f.rot % 90 !== 0) return { x: snapToGrid(x), y: snapToGrid(y) };
   const turned = f.rot % 180 !== 0, hw = (turned ? f.h : f.w) / 2, hh = (turned ? f.w : f.h) / 2;
   const reach = SNAP_PX * pxSize(), xs = [], ys = [];
@@ -390,6 +396,7 @@ function makePlacement(p) {
     delete f.code;
     Object.assign(f, ownFields(placing.preset));
   }
+  if (!p.alt && joinLine(f, p.x, p.y)) return f;
   return Object.assign(f, snapFurniture(f, p.x, p.y, p));
 }
 

@@ -101,6 +101,7 @@ function normalizeDoc(raw) {
       rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color), ...code
     });
     if (type.custom) Object.assign(doc.furniture.at(-1), customFields(f, type, num, str));
+    if (type.machine && isInline(doc.furniture.at(-1)) && typeof f.rail === 'number') doc.furniture.at(-1).rail = num(f.rail, 0, 0, MAX_ITEM_SIZE);
     if (type.inline && f.mirror === true) doc.furniture.at(-1).mirror = true;
     if (type.machine && f.service && typeof f.service === 'object') {
       doc.furniture.at(-1).service = Object.fromEntries(Object.keys(SERVICE_SIDES)
@@ -141,7 +142,7 @@ const history_ = { past: [], future: [], current: '' };
 const prefs = {
   theme: 'light', showGrid: true, showDims: true, showAreas: true,
   showFurniture: true, showNames: false, showFloor: true, dimMode: 'faces', wallThickness: 20, library: 'home', lineStyle: 'solid',
-  toolsCompact: false, propsOpen: true, roomsOpen: false
+  toolsCompact: false, propsOpen: true, roomsOpen: false, checksOpen: true
 };
 
 /** Etsii kohteen tunnisteella: { kind, item } tai null. */

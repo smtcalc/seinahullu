@@ -28,6 +28,7 @@ const ICONS = {
   rotate: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
   flipX: 'M12 3v18M9 7 3 17h6zM15 7l6 10h-6z', flipY: 'M3 12h18M7 9 17 3v6zM7 15l10 6v-6z',
   front: 'M12 19V5M6 11l6-6 6 6', back: 'M12 5v14M6 13l6 6 6-6',
+  line: 'M2 9h5v6H2zM9.5 9h5v6h-5zM17 9h5v6h-5zM7 12h2.5M14.5 12H17', pack: 'M3 5v14M21 5v14M5 12h5m-3-3 3 3-3 3M19 12h-5m3-3-3 3 3 3',
   bookmark: 'M6 3h12v18l-6-5-6 5z', close: 'M6 6l12 12M18 6 6 18',
   collapse: 'M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3', chevron: 'm6 9 6 6 6-6'
 };
@@ -299,7 +300,13 @@ function panelContent() {
   if (!(single && kind === 'rooms')) actions.push(iconButton('copy', 'Kopioi', duplicateSelection, 'Kopioi (Ctrl+D)'));
   actions.push(iconButton('trash', 'Poista', deleteSelection, 'Poista (Delete)'));
   const actionRow = el('div', { className: 'actions' }, actions);
-  if (!single) return [panelHead(`${found.length} kohdetta valittu`, 'propsOpen'), actionRow];
+  if (!single) {
+    const out = [panelHead(`${found.length} kohdetta valittu`, 'propsOpen')], machines = found.filter(f => f.kind === 'furniture' && isInline(f.item)).map(f => f.item);
+    const line = machines.length === found.length && lineOf(machines[0]);
+    if (line && machines.every(f => line.items.includes(f))) out.push(...linePanel(line));
+    else if (machines.length > 1) out.push(el('div', { className: 'actions' }, iconButton('line', 'Tee linjaksi', () => alignLine(machines), 'Asettaa valitut linjakoneet peräkkäin samalle kuljetinlinjalle')));
+    return [...out, actionRow];
+  }
 
   const id = item.id;
   const set = key => change(id, (o, v) => { o[key] = v; });
@@ -337,7 +344,7 @@ function panelContent() {
     if (models) {
       const options = models.map(m => [m.code, m.label]);
       if (!model) options.unshift(['', generic ? 'Oma koko' : 'Oma koko, ei tuotekoodia']);
-      out.push(selectField('Malli, leveys × syvyys mm', options, model ? model.code : '', change(id, applyModel)));
+      out.push(selectField('Malli, leveys × syvyys mm', options, model ? model.code : '', change(id, (f, v) => keepLine(f, () => applyModel(f, v)))));
       if (model && !generic) out.push(info('Tuotekoodi', model.code));
     }
     if (note) out.push(el('p', { className: 'note' }, note));
@@ -347,14 +354,22 @@ function panelContent() {
         change(id, (o, v) => { if (v) o.mirror = true; else delete o.mirror; })));
     }
     if (custom) out.push(...customPanel(id, item));
+    if (isInline(item)) {
+      out.push(numberField('rail', 'Kiinteä kiska etureunasta', railOf(item), 'cm', 0, item.h, change(id, (f, v) => keepLine(f, () => { f.rail = v; }))));
+      if (item.rail === undefined) out.push(el('p', { className: 'note' }, 'Kiskon paikka on arvio. Mittaa se koneesta, niin linja menee oikein.'));
+      const line = lineOf(item);
+      if (line) out.push(...linePanel(line));
+    }
     if (machine) {
       const service = serviceOf(item);
       const side = key => numberField('service-' + key, SERVICE_SIDES[key], service[key], 'cm', 0, 1000, change(id, (o, v) => { o.service = { ...serviceOf(o), [key]: v }; }));
       out.push(el('h3', {}, 'Huoltotila koneen ympärillä'), row(side('front'), side('back')), row(side('left'), side('right')));
+      for (const text of checks().service.get(id) || []) out.push(el('p', { className: 'note warn' }, `Huoltotilassa on jotain: ${text.replace(/^./, c => c.toLowerCase())}`));
     }
+    const size = key => change(id, (f, v) => keepLine(f, () => { f[key] = v; }));
     if (custom && machine) out.push(...detailsPanel(id, item));
     if (custom) out.push(el('h3', {}, 'Koko ja väri'));
-    out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, MAX_ITEM_SIZE, set('w')), numberField('h', 'Pituus', item.h, 'cm', 5, MAX_ITEM_SIZE, set('h'))),
+    out.push(row(numberField('w', 'Leveys', item.w, 'cm', 5, MAX_ITEM_SIZE, size('w')), numberField('h', 'Pituus', item.h, 'cm', 5, MAX_ITEM_SIZE, size('h'))),
       numberField('rot', 'Kiertokulma', item.rot, '°', -360, 360, change(id, (o, v) => { o.rot = (v + 360) % 360; })),
       colorField(item.color, colors || FURNITURE_COLORS, set('color')),
       el('div', { className: 'actions' }, iconButton('front', 'Eteen', () => restack(id, true), 'Tuo päällimmäiseksi'), iconButton('back', 'Taakse', () => restack(id, false), 'Vie alimmaiseksi'),
@@ -383,6 +398,18 @@ function panelContent() {
   }
   out.push(actionRow);
   return out;
+}
+
+/** Tuotantolinjan tiedot, huomiot ja toiminnot. */
+function linePanel(line) {
+  const whole = selection.length === line.items.length;
+  return [el('h3', {}, 'Linja'), info('Koneita', String(line.items.length)), info('Kokonaispituus', formatLength(line.length)),
+    line.level && info('Yhteinen kuljetinkorkeus', `${[...new Set(line.level)].join('\u2060–\u2060')}\u00a0mm`),
+    ...line.issues.map(text => el('p', { className: 'note warn' }, text)), ...line.notes.map(text => el('p', { className: 'note' }, text)),
+    el('div', { className: 'actions' },
+      !whole && iconButton('line', 'Valitse linja', () => { selection = line.items.map(f => f.id); refreshUi(); requestRender(); }, 'Valitse kaikki linjan koneet, esimerkiksi siirtoa varten'),
+      line.gaps.some(g => Math.abs(g) >= 0.1) && iconButton('pack', 'Tiivistä linja', () => alignLine(line.items.map(f => findItem(f.id).item)), 'Poistaa välit ja päällekkäisyydet. Linjan alkupään kone pysyy paikallaan.'))
+  ].filter(Boolean);
 }
 
 /** Oman kohteen muoto ja koneen kulkusuunta. */
@@ -415,8 +442,22 @@ function detailsPanel(id, item) {
     : textField('detail-' + key, name, item.details?.[key] ?? '', apply(key), key === 'note' ? { multiline: true, max: 300 } : {})))];
 }
 
-/** Paneeli, kun mitään ei ole valittu: huoneluettelo. */
+/** Paneeli, kun mitään ei ole valittu: huoneet ja huomiot. */
 function projectSummary() {
+  return [...roomSummary(), ...checkSummary()];
+}
+
+/** Koko suunnitelman huomiot. Klikkaus valitsee kohteet. */
+function checkSummary() {
+  const { list } = checks();
+  if (!list.length) return [];
+  const head = panelHead('Huomiot', 'checksOpen', String(list.length));
+  head.classList.add('warn');
+  return [head, prefs.checksOpen && el('div', { className: 'check-list' }, list.map(({ text, ids }) =>
+    el('button', { type: 'button', title: 'Näytä kohde', onclick: () => { setTool('select'); selection = [...ids]; refreshUi(); requestRender(); } }, text)))].filter(Boolean);
+}
+
+function roomSummary() {
   const faces = geometry().faces, total = faces.reduce((s, f) => s + f.area, 0);
   if (!faces.length) return [];
   return [
@@ -562,7 +603,7 @@ const HINTS = {
   dim: 'Vedä mittajana pisteestä toiseen. Tarttuu seinien kulmiin, Alt ohittaa tarttumisen.',
   text: 'Klikkaa paikkaa, johon muistiinpano tulee.',
   openings: 'Klikkaa seinää. Ovi avautuu sille puolelle, jolla osoitin on.',
-  furniture: 'Klikkaa paikkaa. Kaluste tarttuu seiniin ja toisiin kalusteisiin, Alt ohittaa tarttumisen.'
+  furniture: 'Klikkaa paikkaa. Kaluste tarttuu seiniin ja toisiin kalusteisiin, linjakone linjan päähän. Alt ohittaa tarttumisen.'
 };
 
 function updateStatus() {

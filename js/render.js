@@ -63,7 +63,7 @@ function renderScene({ px, theme, layers, editing = false }) {
   const visible = doc.furniture.filter(f => (level(f) === 0 ? layers.showFloor : layers.showFurniture)).sort((a, b) => level(a) - level(b));
   // Huoltotilat ensin, jotta ne eivät peitä viereisiä koneita.
   const drawFurniture = items => {
-    for (const f of items) if (FURNITURE_TYPES[f.type].machine) out.push(serviceSvg(f));
+    for (const f of items) if (FURNITURE_TYPES[f.type].machine) out.push(serviceSvg(f, editing && checks().service.has(f.id)));
     for (const f of items) {
       const type = FURNITURE_TYPES[f.type];
       out.push(`<g data-id="${f.id}" transform="translate(${n2(f.x)} ${n2(f.y)}) rotate(${n2(f.rot)}) translate(${n2(-f.w / 2)} ${n2(-f.h / 2)})" ` +

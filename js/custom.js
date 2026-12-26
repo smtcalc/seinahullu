@@ -55,6 +55,8 @@ function drawCustomMachine(w, h, color, item) {
   const f = { ...item, w, h }, [a, b] = spanAt(f, h - 1), panel = Math.min(26, (b - a) * 0.5);
   let svg = outline(f) + solid((a + b) / 2 - panel / 2, h - 5, panel, 5);
   if (f.flow !== 'none') {                // takareunassa, jotta nuoli ei jää nimen alle
+    const r = h - railOf(f), [r0, r1] = spanAt(f, r);
+    svg += `<path d="M${n2(r0)} ${n2(r)}h8M${n2(r1)} ${n2(r)}h-8" fill="none" stroke="#1f6fd6" stroke-width="3"/>`;     // kisko koneen päissä
     const y = Math.min(13, h * 0.2), [x0, x1] = spanAt(f, y), len = Math.min(46, (x1 - x0) * 0.5);
     svg += `<path transform="translate(${n2((x0 + x1) / 2)} ${n2(y)})${f.flow === 'left' ? ' scale(-1 1)' : ''}" ` +
       `d="M${n2(-len / 2)} 0h${n2(len)}m-8 -6l8 6l-8 6" fill="none" stroke="#1f6fd6" stroke-width="3"/>`;

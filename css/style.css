@@ -129,6 +129,8 @@ button:disabled { opacity: .35; cursor: default; background: transparent; }
 .room-list { display: grid; gap: 2px; margin: -4px -10px; }
 .room-list button { justify-content: space-between; min-width: 0; }
 .room-list span { overflow: hidden; text-overflow: ellipsis; }
+.check-list { display: grid; gap: 2px; margin: -4px -10px; }
+.check-list button { justify-content: flex-start; text-align: left; white-space: normal; font-size: 13px; overflow-wrap: anywhere; }
 .room-list .unnamed { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .check { display: flex; align-items: center; gap: 9px; min-height: 30px; cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
@@ -193,7 +195,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20
   .left .library:empty { display: none; }
   .right { right: 12px; width: 264px; max-height: calc(100% - 84px); padding: 14px 16px; }   /* zoomaus jää näkyviin */
   .right.blank { display: none; }
-  .right.collapsed > :not(.panel-head) { display: none; }
+  .right.collapsed > :not(.panel-head, .check-list) { display: none; }
 
   /* Pienennetty: kuvakerivi ja kirjasto omina kortteinaan. */
   .left.compact { flex-direction: row; align-items: flex-start; gap: 8px; width: auto; overflow: visible; background: none; pointer-events: none; }
