@@ -44,7 +44,7 @@ Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 - `rooms`: `name`, `color` ja piste `x, y`; pinta-ala lasketaan seinien sisäpinnoista
 - `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color` ja Treston-tuotteilla `code`
   - omilla kohteilla lisäksi `shape`, `corner`, `notch` ja koneilla `flow`, `details`, `service`
-  - linjakoneilla `rail`, kiinteän kiskon etäisyys etureunasta; ilman sitä käytetään arviota
+  - linjakoneilla `rail`, kiinteän kiskon etäisyys etureunasta; ilman sitä käytetään valmistajan mittaa tai arviota
 - `texts`: `x, y, text, size`
 - `dims`: `x1, y1, x2, y2` ja sivusiirtymä `offset`
 - `lines`: lattiaviiva `x1, y1, x2, y2`, `width`, `color` ja `style` (`solid`, `dashed`, `hazard`)

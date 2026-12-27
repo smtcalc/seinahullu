@@ -18,21 +18,22 @@ const MACHINE_GREY = '#e3e8eb';
  *   inline   levy kulkee koneen läpi: piirretään nuoli ja tarjotaan kulkusuunta
  *   arrow    nuolen paikka kuljettimella osuutena leveydestä; oletuksena nuoli on etureunan keskellä
  *   track    kuljettimen paikka [keskilinja osuutena syvyydestä, kiskojen väli cm]; piirtäjä saa keskilinjan kolmantena arvona
+ *   rail     kiinteän kiskon mitta etureunasta (cm), jos valmistaja ilmoittaa sen; muuten paikka arvioidaan trackista
  *   level    kuljetinkorkeuden säätöalue [pienin, suurin] (mm)
  *   joins    tyypit, joihin kone on tarkoitus asentaa kiinni
  *   specs    [[nimi, arvo]] ominaisuuspaneeliin, arvo voi olla funktio mallista
  *   service  valmistajan ilmoittama huoltotila { front, back, left, right } (cm)
  */
-function machine(id, name, rows, draw, { inline = false, arrow, track = [0.44, 40], level, joins, specs = [], service = {}, note = '', color = MACHINE_GREY } = {}) {
+function machine(id, name, rows, draw, { inline = false, arrow, track = [0.44, 40], rail, level, joins, specs = [], service = {}, note = '', color = MACHINE_GREY } = {}) {
   const models = rows.map(([code, w, h, weight, height]) =>
     ({ code, w: w / 10, h: h / 10, weight, height, label: `${code}, ${w} × ${h}` }));
   FURNITURE_TYPES[id] = {
     name, w: models[0].w, h: models[0].h, color, models, initial: models[0].code, generic: true, machine: true,
     inline, specs, service, note, level, joins,
-    ...(inline && { track }),
+    ...(inline && { track, rail }),
     draw: !inline ? draw : (w, h, c, f) => {
       const y = h - railOf({ type: id, h, rail: f?.rail }) - track[1] / 2;
-      return draw(w, h, y) + flowArrow(w, h, arrow && [arrow, y]);
+      return draw(w, h, y, f) + flowArrow(w, h, arrow && [arrow, y]);
     }
   };
 }
@@ -103,6 +104,31 @@ const tunnel = zones => (w, h, y) => {
 const TUNNEL = [0.42, 40], INSPECTOR = [0.45, 40];
 const HOT = '#e8835a', WARM = '#f2b98c', COOL = '#9cc4e4', FLUX = '#cfe3c2', SOLDER = '#c3c9d0';
 
+/** Pastapainokone: stensiili keskellä, pyyhkijät sen päällä ja näyttö varren päässä oikean etukulman ulkopuolella kulkusuunnasta riippumatta. */
+const printer = (w, h, y, f) => {
+  const s = Math.min(74, w * 0.62), x = (w - s) / 2;
+  const fixed = svg => (f?.mirror ? `<g transform="translate(${n2(w)} 0) scale(-1 1)">${svg}</g>` : svg);
+  return fixed(line(`M${n2(w - 4)} ${n2(h - 12)}h24`) + `<g transform="rotate(-12 ${n2(w + 20)} ${n2(h)})">${screen(w + 3, h - 3, 34)}</g>`) +
+    box(0, 0, w, h, 4) + line(`M0 ${n2(h * 0.13)}H${n2(w)}M0 ${n2(h * 0.87)}H${n2(w)}`) + rails(0, w, y, 50) +
+    glass(x, y - s / 2, s, s) + light(box(x + s * 0.2, y - s * 0.3, s * 0.6, s * 0.6, 1)) +
+    solid(x + s * 0.12, y - 7, s * 0.76, 4) + solid(x + s * 0.12, y + 3, s * 0.76, 4) + fixed(signal(w - 9, 9));
+};
+
+/**
+ * Ersan reflow-uuni: näyttö syöttöpäässä, lämmitys- ja jäähdytysalue esitteen pituuksilla (m).
+ * zones = { malli: [koneen pituus, lämmitys, jäähdytys, tyhjiökammio] }. Kammio sisältyy lämmityspituuteen.
+ * Esite ei kerro alueiden alkukohtaa, joten loppupituus jaetaan tasan syöttö- ja poistopäälle.
+ */
+const ersaOven = zones => (w, h, y, f) => {
+  const [length, heat, cool, vacuum = 0] = zones[f?.code] || Object.values(zones)[0], m = w / length;
+  const x0 = (length - heat - cool) / 2, peak = heat * 0.25, top = h * 0.14, deep = h * 0.56;
+  const zone = (x, len, c) => `<rect x="${n2(x * m)}" y="${n2(top)}" width="${n2(len * m)}" height="${n2(deep)}" fill="${c}" fill-opacity=".45"/>`;
+  const hot = heat - vacuum;
+  return box(0, 0, w, h, 3) + zone(x0, hot - peak, WARM) + zone(x0 + hot - peak, peak, HOT) + (vacuum ? zone(x0 + hot, vacuum, SOLDER) : '') +
+    zone(x0 + heat, cool, COOL) + rails(0, w, y) +
+    (vacuum ? `<g fill-opacity=".6">${box((x0 + hot) * m, h * 0.08, vacuum * m, h * 0.68, 3)}</g>` : '') + screen(10, h * 0.8, 40) + signal(9, 9);
+};
+
 /** Pesukone: kammio ja luukku edessä. */
 const washer = (chambers, cart = 0) => (w, h) => {
   const body = h * (1 - cart), cw = (w - 20) / chambers;
@@ -161,6 +187,11 @@ machine('mcZenith', 'Koh Young Zenith 2', [
   ['L, yksi rata', 1000, 1530, 750], ['L, kaksi rataa', 1000, 1710, 800], ['XL, yksi rata', 1200, 1710, 800],
   ['XL, yksi rata, sivukamera', 1200, 1530, 750], ['XL, kaksi rataa', 1200, 1710, 800]
 ], inspector, { inline: true, track: INSPECTOR, specs: [['Sähkö', '220 V, 1-vaihe'], ['Paineilma', '4,5 bar']] });
+machine('mcVersaprint', 'Ersa VERSAPRINT 2 ELITE', [['VERSAPRINT 2 ELITE', 1225, 1855, 860, '1462–1617']], printer, {
+  inline: true, level: [820, 975], track: [0.59, 50], rail: 51.5, service: { back: 40.1 },
+  specs: [['Kuljetinkorkeus', '820–975 mm'], ['Piirilevy', '80 × 50 – 680 × 500 mm'], ['Stensiili', '450 × 450 – 737 × 737 mm']],
+  note: 'Pastapainokone. Kansi avattuna korkeus on 2105–2260 mm. Näyttö ulottuu 387 mm rungon oikean kyljen yli. Takana on varattu tila takaluukun avaamiseen. Esitteessä ei ole liitäntätietoja.'
+});
 machine('mcReflow', 'Juki RS-II reflow-uuni', [
   ['RS600II', 4225, 1320, '1850–1950', 1490], ['RS800II', 5378, 1320, '2300–2400', 1490], ['RS1000II', 6160, 1320, '2615–2700', 1490],
   ['RS600II, 610 mm', 4225, 1550, '2650–2750', 1490], ['RS800II, 610 mm', 5378, 1550, '3100–3200', 1490], ['RS1000II, 610 mm', 6160, 1550, '3415–3500', 1490]
@@ -168,6 +199,30 @@ machine('mcReflow', 'Juki RS-II reflow-uuni', [
   ['Kuljetinkorkeus', '950 ± 20 mm'], ['Sähkö', '3 × 480 V, muuntaja mukana'],
   ['Typpi (N2-malli)', code => ({ RS600II: '20 m³/h', RS800II: '22 m³/h', RS1000II: '24 m³/h' })[code.split(',')[0]]]
 ], note: 'Vakiona 460 mm:n kuljetin. Typpiuuni tarvitsee lisäksi erillisen vedenjäähdyttimen.' });
+
+const ERSA_LEVEL = { inline: true, level: [820, 980], track: TUNNEL }, ERSA_RAIL = ['Kuljetinkorkeus', '820–980 mm'];
+const ersaPower = (fuse, kw) => [['Sähkö', code => `3 × 400 V, N, PE, sulake 3 × ${fuse[code] || fuse} A`], ['Rajoitettu teho', code => `alkaen ${kw[code] || kw} kW`]];
+const ERSA_N2 = [['Typpi', '6–12 bar'], ['Jäähdytys', 'Vesi, sisäinen jäähdytin tai ulkoinen vesi'], ['Poisto', '2 × 400 m³/h, Ø 150 mm']];
+machine('mcHotflowOne', 'Ersa HOTFLOW ONE', [['HOTFLOW ONE 14', 4770, 1350, 1450, '1380–1540'], ['HOTFLOW ONE 20', 6270, 1350, 1900, '1380–1540']],
+  ersaOven({ 'HOTFLOW ONE 14': [4.77, 2.61, 0.74], 'HOTFLOW ONE 20': [6.27, 3.73, 1.12] }), { ...ERSA_LEVEL, specs: [
+    ERSA_RAIL, ['Kuljettimen leveys', '50–516 mm'], ...ersaPower({ 'HOTFLOW ONE 14': 80, 'HOTFLOW ONE 20': 100 }, { 'HOTFLOW ONE 14': 33, 'HOTFLOW ONE 20': 44 }),
+    ['Jäähdytys', 'Ilma'], ['Poisto', '300 + 400 m³/h, Ø 150 mm']
+  ], note: 'Reflow-uuni ilman typpeä. Kansi avattuna korkeus on 1710–1870 mm.' });
+machine('mcHotflowThree', 'Ersa HOTFLOW THREE', [
+  ['HOTFLOW THREE 16', 5650, 1770, 3500, '1510–1670'], ['HOTFLOW THREE 20', 6600, 1770, 4000, '1510–1670'],
+  ['HOTFLOW THREE 26', 7730, 1770, 4500, '1510–1670'], ['HOTFLOW THREE 32', 9400, 1870, 5000, 1650]
+], ersaOven({ 'HOTFLOW THREE 16': [5.65, 3, 1.17], 'HOTFLOW THREE 20': [6.6, 3.8, 1.38], 'HOTFLOW THREE 26': [7.73, 5, 1.38], 'HOTFLOW THREE 32': [9.4, 6.2, 1.7] }), { ...ERSA_LEVEL, specs: [
+  ERSA_RAIL, ['Kuljettimen leveys', code => (code.endsWith('32') ? '50–686 mm' : '50–510/650 mm')],
+  ...ersaPower({ 'HOTFLOW THREE 16': 80, 'HOTFLOW THREE 20': 100, 'HOTFLOW THREE 26': 100, 'HOTFLOW THREE 32': 160 }, { 'HOTFLOW THREE 16': 28, 'HOTFLOW THREE 20': 32, 'HOTFLOW THREE 26': 44, 'HOTFLOW THREE 32': 44 }), ...ERSA_N2
+], note: 'Reflow-uuni typellä tai ilman. Kansi avattuna korkeus on 2120–2280 mm.' });
+machine('mcHotflowVacuum', 'Ersa HOTFLOW THREE VACUUM', [['HOTFLOW THREE VACUUM 26/850', 9140, 1870, 6500, '1590–1700']],
+  ersaOven({ 'HOTFLOW THREE VACUUM 26/850': [9.14, 5.6, 1.4, 0.85] }), { ...ERSA_LEVEL, specs: [
+    ERSA_RAIL, ['Kuljettimen leveys', '50–686 mm'], ['Piirilevyn pituus', 'enint. 850 mm'], ...ersaPower(160, 55), ...ERSA_N2
+  ], note: 'Reflow-uuni tyhjiökammiolla, typellä tai ilman. Kansi avattuna korkeus on 2120–2280 mm.' });
+machine('mcExos', 'Ersa EXOS 10/26', [['EXOS, kammio 400 mm', 7880, 2200, 5000, '1590–1700'], ['EXOS, kammio 600 mm', 8060, 2200, 5000, '1590–1700']],
+  ersaOven({ 'EXOS, kammio 400 mm': [7.88, 4.6, 1.4, 0.4], 'EXOS, kammio 600 mm': [8.06, 4.75, 1.4, 0.6] }), { ...ERSA_LEVEL, specs: [
+    ERSA_RAIL, ['Kuljettimen leveys', '50–630 mm'], ['Piirilevyn pituus', code => `enint. ${code.includes('600') ? 600 : 400} mm`], ...ersaPower(100, 55), ...ERSA_N2
+  ], note: 'Reflow-uuni tyhjiökammiolla, typellä tai ilman. Kansi avattuna korkeus on 1970–2080 mm.' });
 
 /* ---------- Läpiladonta ja juotos ---------- */
 
@@ -211,7 +266,7 @@ machine('mcUF3900', 'Essegi UltraFlex 3900', [['UltraFlex 3900', 2584, 1392, 109
 LIBRARIES.machines = {
   name: 'Koneet',
   groups: [
-    ['SMT-linja', ['mcAutoLoader', 'mcLightLoader', 'mcDestacker', 'mcEDStation', 'mcGate', 'mcA40', 'mcA41', 'mcRS2', 'mcZenith', 'mcRV2', 'mcReflow', 'mcAutoUnloader', 'mcLightUnloader']],
+    ['SMT-linja', ['mcAutoLoader', 'mcLightLoader', 'mcDestacker', 'mcEDStation', 'mcGate', 'mcVersaprint', 'mcA40', 'mcA41', 'mcRS2', 'mcZenith', 'mcRV2', 'mcReflow', 'mcHotflowOne', 'mcHotflowThree', 'mcHotflowVacuum', 'mcExos', 'mcAutoUnloader', 'mcLightUnloader']],
     ['Selektiivi- ja aaltojuotos', ['mcVersaflow', 'mcPfOne', 'mcPfPro', 'mcPf', 'mcPfUltra', 'mcPfFive']],
     ['Pesu ja lakkaus', ['mcHyperSwash', 'mcHyperClean', 'mcSuperSwash', 'mcCompaClean', 'mcMiniSwash', 'mcFluxClean', 'mcMYC50']],
     ['Komponenttivarasto', ['mcISM500', 'mcUF3600', 'mcUF3900']]

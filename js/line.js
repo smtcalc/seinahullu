@@ -4,7 +4,7 @@
 
    Linjakoneet kohdistetaan kiinteän kiskon mukaan. rail = kiskon etäisyys
    koneen etureunasta (cm). Ellei käyttäjä ole antanut sitä, käytetään
-   symbolin kuljettimen paikkaa, joka on vain arvio.
+   valmistajan mittaa tai sen puuttuessa symbolin kuljettimen paikkaa, joka on vain arvio.
 
    Laskut tehdään linjan omassa suunnassa: u kasvaa linjaa pitkin koneen
    vasemmalta oikealle ja v takaa eteen, olipa linja piirustuksessa missä
@@ -26,9 +26,11 @@ const isInline = f => flowOf(f) !== null;
 const railOf = f => clamp(f.rail ?? defaultRail(f), 0, f.h);
 const nameOf = f => f.name || FURNITURE_TYPES[f.type].name;
 
-/** Kuljettimen paikka symbolissa: track = [keskilinja osuutena syvyydestä, kiskojen väli]. */
+/** Valmistajan ilmoittama kiskon mitta tai kuljettimen paikka symbolissa: track = [keskilinja osuutena syvyydestä, kiskojen väli]. */
 function defaultRail(f) {
-  const [at, gap] = FURNITURE_TYPES[f.type].track || [0.45, 0];
+  const { rail, track } = FURNITURE_TYPES[f.type];
+  if (rail !== undefined) return rail;
+  const [at, gap] = track || [0.45, 0];
   return round1(f.h * (1 - at) - gap / 2);
 }
 
