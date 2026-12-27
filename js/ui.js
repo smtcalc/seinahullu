@@ -356,7 +356,7 @@ function panelContent() {
     if (custom) out.push(...customPanel(id, item));
     if (isInline(item)) {
       out.push(numberField('rail', 'Kiinteä kisko etureunasta', railOf(item), 'cm', 0, item.h, change(id, (f, v) => keepLine(f, () => { f.rail = v; }))));
-      if (item.rail === undefined) out.push(el('p', { className: 'note' }, 'Kiskon paikka on arvio. Mittaa se koneesta, niin linja menee oikein.'));
+      if (item.rail === undefined && FURNITURE_TYPES[item.type].rail === undefined) out.push(el('p', { className: 'note' }, 'Kiskon paikka on arvio. Mittaa se koneesta, niin linja menee oikein.'));
       const line = lineOf(item);
       if (line) out.push(...linePanel(line));
     }
