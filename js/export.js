@@ -72,12 +72,13 @@ function buildExport(options, px) {
 
 /** Alareunan otsikko, kokonaisala ja graafinen mittakaava. */
 function titleBlock(v, px, theme) {
-  const x = v.x + 32 * px, y = v.y + v.h - 44 * px, total = geometry().faces.reduce((s, f) => s + f.area, 0);
+  const x = v.x + 32 * px, y = v.y + v.h - 44 * px, { rooms, balconies } = areaTotals();
+  const areas = [rooms && `Huonealat yhteensä ${formatArea(rooms)}`, balconies && `${rooms ? 'parveke' : 'Parveke'} ${formatArea(balconies)}`].filter(Boolean).join(', ');
   const metre = [1, 2, 5, 10, 20].find(m => m * 100 >= 90 * px) || 50, unit = metre * 100 / 2;
   const right = v.x + v.w - 48 * px, left = right - unit * 2, bar = 5 * px;
   const name = doc.name.length > 34 ? doc.name.slice(0, 33) + '…' : doc.name;
   return `<g>${label(x, y, name, 17 * px, theme.ink, theme, { weight: 700, anchor: 'start' })}` +
-    (total ? label(x, y + 19 * px, `Huonealat yhteensä ${formatArea(total)}`, 12 * px, theme.muted, theme, { anchor: 'start' }) : '') +
+    (areas ? label(x, y + 19 * px, areas, 12 * px, theme.muted, theme, { anchor: 'start' }) : '') +
     `<g stroke="${theme.ink}" stroke-width="${n2(px)}"><rect x="${n2(left)}" y="${n2(y)}" width="${n2(unit)}" height="${n2(bar)}" fill="${theme.ink}"/>` +
     `<rect x="${n2(left + unit)}" y="${n2(y)}" width="${n2(unit)}" height="${n2(bar)}" fill="#fff"/></g>` +
     label(left, y + 17 * px, '0', 11 * px, theme.ink, theme) + label(right, y + 17 * px, `${metre} m`, 11 * px, theme.ink, theme) + '</g>';

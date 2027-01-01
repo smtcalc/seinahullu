@@ -471,15 +471,16 @@ function checkSummary() {
 }
 
 function roomSummary() {
-  const faces = geometry().faces, total = faces.reduce((s, f) => s + f.area, 0);
-  if (!faces.length) return [];
+  // Parvekkeet listan loppuun, koska ne eivät ole mukana summassa.
+  const all = geometry().faces.map(face => ({ face, room: roomOf(face) }));
+  if (!all.length) return [];
+  const faces = [...all.filter(f => !isBalcony(f.room)), ...all.filter(f => isBalcony(f.room))];
   return [
-    panelHead('Huoneet', 'roomsOpen', formatArea(total)),
-    el('div', { className: 'room-list' }, faces.map(face => {
-      const room = doc.rooms.find(r => faceAt(r.x, r.y) === face);
+    panelHead('Huoneet', 'roomsOpen', formatArea(areaTotals().rooms)),
+    el('div', { className: 'room-list' }, faces.map(({ face, room }) => {
       return el('button', { type: 'button', title: room ? 'Valitse huone' : 'Anna huoneelle nimi', onclick: () => (room
         ? (setTool('select'), selection = [room.id], refreshUi(), requestRender()) : addRoom(face.center)) },
-      el('span', { className: room ? '' : 'unnamed' }, room ? room.name : 'Nimeä huone'), el('b', {}, formatArea(face.area)));
+      el('span', { className: room ? '' : 'unnamed' }, room ? room.name + (isBalcony(room) ? ' (ei summassa)' : '') : 'Nimeä huone'), el('b', {}, formatArea(face.area)));
     }))
   ];
 }

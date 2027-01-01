@@ -266,6 +266,17 @@ function faceAt(x, y) {
     pointInPolygon(x, y, f.poly) && !f.holes.some(h => pointInPolygon(x, y, h))) || null;
 }
 
+/** Parveke tunnistetaan huoneen nimestä, esimerkiksi "Parveke" tai "Lasitettu parveke". */
+const isBalcony = room => !!room && /parveke/i.test(room.name);
+const roomOf = face => doc.rooms.find(r => faceAt(r.x, r.y) === face);
+
+/** Huonealat yhteensä. Parvekkeet lasketaan erikseen, koska ne eivät kuulu asunnon pinta-alaan. */
+function areaTotals() {
+  const sum = { rooms: 0, balconies: 0 };
+  for (const f of geometry().faces) sum[isBalcony(roomOf(f)) ? 'balconies' : 'rooms'] += f.area;
+  return sum;
+}
+
 /* ---------- Seinien siirtäminen niin, että liitokset pysyvät kiinni ---------- */
 
 /** Onko seinä kiinni jossain muussa seinässä, joko kulmasta tai T-liitoksella. */
