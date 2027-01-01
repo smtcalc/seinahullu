@@ -260,10 +260,16 @@ function numberField(key, name, value, unit, min, max, apply, optional = false) 
 function textField(key, name, value, apply, { multiline = false, list = null, max = 60 } = {}) {
   const input = el(multiline ? 'textarea' : 'input', { value, 'data-key': key, maxLength: max, autocomplete: 'off' });
   if (multiline) input.rows = 4;
-  if (list) input.setAttribute('list', list);
   input.addEventListener('change', () => apply(input.value));
   if (!multiline) input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
-  return el('label', { className: 'field' }, el('span', {}, name), input);
+  if (!list) return el('label', { className: 'field' }, el('span', {}, name), input);
+  // Tavallinen valikko eikä datalist: selain piilottaisi siitä nimet, jotka eivät sisällä kentän nykyistä tekstiä.
+  const known = list.includes(value);
+  const pick = el('select', { title: 'Valmiit nimet', 'aria-label': 'Valmiit nimet', onchange: e => apply(e.target.value) },
+    known ? null : el('option', { value: '', selected: true, disabled: true, hidden: true }, ''),
+    list.map(n => el('option', { value: n, selected: n === value }, n)));
+  input.setAttribute('aria-label', name);
+  return el('div', { className: 'field' }, el('span', {}, name), el('span', { className: 'with-unit with-list' }, input, pick, el('i', {}, '▾')));
 }
 
 function selectField(name, options, value, apply) {
@@ -383,7 +389,7 @@ function panelContent() {
         iconButton('bookmark', 'Tallenna kirjastoon', () => saveToOwn(findItem(id).item), 'Tallenna Omat-kirjastoon, josta sen saa kaikkiin piirustuksiin')));
   } else if (kind === 'rooms') {
     const face = faceAt(item.x, item.y);
-    out.push(textField('name', 'Nimi', item.name, change(id, (o, v) => { o.name = v.trim() || 'Huone'; }), { list: 'room-names' }));
+    out.push(textField('name', 'Nimi', item.name, change(id, (o, v) => { o.name = v.trim() || 'Huone'; }), { list: ROOM_NAMES }));
     if (face) {
       out.push(info('Pinta-ala', formatArea(face.area, 2)),
         info('Piiri', formatLength(face.sides.reduce((s, e) => s + e.length, 0))));
@@ -663,7 +669,6 @@ function start() {
   loadFromStorage();
   loadOwn();
   for (const b of document.querySelectorAll('[data-icon]')) b.prepend(icon(b.dataset.icon));
-  $('properties').after(el('datalist', { id: 'room-names' }, ROOM_NAMES.map(n => el('option', { value: n }))));
   buildTools();
 
   const on = (id, fn) => $(id).addEventListener('click', fn);

@@ -116,6 +116,8 @@ button:disabled { opacity: .35; cursor: default; background: transparent; }
 .field textarea { resize: vertical; }
 .with-unit { position: relative; display: block; }
 .with-unit input { padding-right: 34px !important; font-variant-numeric: tabular-nums; }
+.with-list select { position: absolute; inset: 0 0 0 auto; width: 34px; height: 100%; min-height: 0; padding: 0; border: 0; background: none; color: transparent; appearance: none; cursor: pointer; }
+.with-list option { background: var(--panel); color: var(--ink); }
 .with-unit i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--muted); pointer-events: none; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .info { display: flex; justify-content: space-between; gap: 12px; }
