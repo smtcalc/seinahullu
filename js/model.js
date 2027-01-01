@@ -141,7 +141,7 @@ const history_ = { past: [], future: [], current: '' };
 /** Näyttöasetukset. Eivät kuulu projektiin eivätkä kumoamishistoriaan. */
 const prefs = {
   theme: 'light', showGrid: true, showDims: true, showAreas: true,
-  showFurniture: true, showNames: false, showFloor: true, dimMode: 'faces', wallThickness: 20, library: 'home', lineStyle: 'solid',
+  showFurniture: true, showNames: false, showFloor: true, dimMode: 'faces', wallThickness: 20, wallMeasure: 'inner', library: 'home', lineStyle: 'solid',
   toolsCompact: false, propsOpen: true, roomsOpen: false, checksOpen: true
 };
 
@@ -186,6 +186,7 @@ function restoreSnapshot(snapshot) {
 }
 
 function undo() {
+  if (draft?.points && !gesture) { undoFacePoint(); return; }
   cancelGesture();
   if (!history_.past.length) return;
   history_.future.push(history_.current);

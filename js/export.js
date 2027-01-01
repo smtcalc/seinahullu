@@ -17,6 +17,7 @@ function download(blob, extension, name = doc.name) {
 /* ---------- Projektitiedosto ---------- */
 
 function saveProjectFile() {
+  cancelGesture();
   download(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), 'json');
   toast('Projekti tallennettu tiedostoon.');
 }

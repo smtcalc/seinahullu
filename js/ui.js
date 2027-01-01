@@ -173,13 +173,20 @@ let libraryKey = '';
 function refreshLibrary() {
   if (tool === 'wall') libraryTab = null;
   const mode = tool === 'wall' ? 'wall' : libraryTab;
-  const key = mode === 'wall' ? 'wall' + prefs.wallThickness : mode === 'furniture' ? 'furniture' + prefs.library + (prefs.library === 'own' ? ownRev : '') : String(mode);
+  const key = mode === 'wall' ? 'wall' + prefs.wallThickness + prefs.wallMeasure : mode === 'furniture' ? 'furniture' + prefs.library + (prefs.library === 'own' ? ownRev : '') : String(mode);
   if (key !== libraryKey) {                // laatat rakennetaan vain, kun sisältö vaihtuu
     libraryKey = key;
     const box_ = $('library');
     box_.replaceChildren();
     if (mode === 'wall') {
       const set = v => { prefs.wallThickness = v; savePrefs(); refreshUi(); requestRender(); };
+      const inner = innerMode();
+      const measure = (id, name) => el('button', { type: 'button', className: inner === (id === 'inner') ? 'on' : '', 'aria-pressed': inner === (id === 'inner'),
+        onclick: () => { cancelGesture(); prefs.wallMeasure = id; savePrefs(); refreshUi(); } }, name);
+      box_.append(el('h2', {}, 'Piirretään'),
+        el('div', { className: 'segmented', role: 'group', 'aria-label': 'Seinän mitta' }, measure('inner', 'Sisämitta'), measure('center', 'Keskilinja')),
+        el('p', { className: 'note' }, inner ? 'Piirrä huoneen sisäpintaa. Paksuus lisätään ulkopuolelle.' : 'Mitta on seinän keskeltä keskelle.'));
+      if (inner) box_.append(el('div', { className: 'actions' }, iconButton('flipY', 'Vaihda puoli', flipFaces, 'Seinä piirretyn pinnan toiselle puolelle (R)')));
       box_.append(el('h2', {}, 'Seinän paksuus'),
         el('div', { className: 'presets' }, THICKNESSES.map(([name, cm]) =>
           el('button', { type: 'button', className: prefs.wallThickness === cm ? 'on' : '', onclick: () => set(cm) }, el('span', {}, name), el('b', {}, `${cm} cm`)))),
@@ -591,8 +598,8 @@ function previewList() {
 }
 
 function openExport() {
-  if (isEmptyDoc()) { toast('Piirrä ensin jotain vietävää.'); return; }
   cancelGesture();
+  if (isEmptyDoc()) { toast('Piirrä ensin jotain vietävää.'); return; }
   refreshExport();
   $('dialog-export').returnValue = '';
   $('dialog-export').showModal();
@@ -615,6 +622,8 @@ async function runExport() {
 const HINTS = {
   select: 'Klikkaa valitaksesi, raahaa siirtääksesi. Shift + klikkaus valitsee useita. Välilyönti + raahaus siirtää näkymää.',
   wall: 'Vedä seinä tai klikkaa kulma kerrallaan. Shift lukitsee 45° välein, Esc lopettaa.',
+  wallInner: 'Klikkaa huoneen sisäkulmat järjestyksessä. Seinän paksuus kasvaa ulospäin. Esc lopettaa.',
+  drawingInner: 'Kirjoita sisämitta ja paina Enter. R vaihtaa seinän puolta, Shift lukitsee suunnan, Esc lopettaa.',
   drawing: 'Kirjoita tarkka pituus ja paina Enter. Shift lukitsee suunnan, Esc lopettaa.',
   line: 'Vedä viiva tai klikkaa kulma kerrallaan. Tarttuu ruudukkoon, seinien kulmiin ja toisiin viivoihin. Esc lopettaa.',
   room: 'Klikkaa suljettua aluetta antaaksesi huoneelle nimen.',
@@ -625,7 +634,7 @@ const HINTS = {
 };
 
 function updateStatus() {
-  $('hint').textContent = HINTS[tool === 'place' ? placing.kind : draft && draft.kind !== 'dims' ? 'drawing' : tool];
+  $('hint').textContent = HINTS[tool === 'place' ? placing.kind : draft?.points ? 'drawingInner' : draft && draft.kind !== 'dims' ? 'drawing' : tool === 'wall' && innerMode() ? 'wallInner' : tool];
   $('coords').textContent = pointer ? `x ${formatLength(pointer.x)}   y ${formatLength(pointer.y)}` : '';
   $('zoom-value').textContent = `${Math.round(view.zoom * 100)} %`;
   const { left, right } = panelInsets();
@@ -639,7 +648,7 @@ function updateStatus() {
 }
 
 function refreshUi() {
-  $('btn-undo').disabled = !history_.past.length;
+  $('btn-undo').disabled = !history_.past.length && !draft?.points;
   $('btn-redo').disabled = !history_.future.length;
   if (document.activeElement !== $('project-name')) $('project-name').value = doc.name;
   $('save-state').textContent = saveState === 'ok' ? 'Tallennettu selaimeen' : 'Välitallennus ei toimi, tallenna tiedostoon';

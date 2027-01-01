@@ -213,6 +213,7 @@ function collectSides(loop) {
   const joins = (a, b) => dist(a.q.x, a.q.y, b.p.x, b.p.y) < 0.1 && a.d.x * b.d.x + a.d.y * b.d.y > 0.9999;
   const merge = (a, b) => { a.q = b.q; b.walls.forEach(w => a.walls.add(w)); };
   for (const e of loop) {
+    if (dist(e.start.x, e.start.y, e.end.x, e.end.y) < 0.01) continue;   // paksuuden vaihtumiskohta ei ole oma sivunsa
     const side = { p: e.start, q: e.end, d: e.d, walls: new Set([e.wallId]) };
     const last = sides[sides.length - 1];
     if (last && joins(last, side)) merge(last, side); else sides.push(side);
@@ -353,4 +354,92 @@ function setWallLength(wall, length) {
 function innerSides(wall) {
   return geometry().faces.flatMap(face =>
     face.sides.filter(s => s.walls.has(wall.id)).map(side => ({ face, side, length: side.length })));
+}
+
+/* ---------- Seinät huoneen sisäpinnoista ----------
+   Sisämittoina piirretty ketju on huoneen näkyvä seinäpinta. Keskilinja saadaan
+   siirtämällä pintaa puolen paksuuden verran ulospäin ja jatkamalla kulmat yhteen. */
+
+/** Huoneen puoli ketjusta: 1 = piirtosuunnasta katsoen oikealla, -1 = vasemmalla. Suoralle viivalle valmis seinä ratkaisee. */
+function roomSide(points, walls) {
+  const area = signedArea(points);
+  if (Math.abs(area) > 1) return Math.sign(area);
+  return !wallBehind(points[0], points[1], 1, walls) && wallBehind(points[0], points[1], -1, walls) ? -1 : 1;
+}
+
+/** Valmis seinä, jonka pintaa pitkin sisäpinta a–b kulkee: { wall, off }, off = etäisyys keskilinjaan. */
+function wallBehind(a, b, side, walls) {
+  const d = wallDir({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }), L = dist(a.x, a.y, b.x, b.y);
+  let best = null, most = 1;
+  for (const wall of walls) {
+    const ends = [[wall.x1, wall.y1], [wall.x2, wall.y2]].map(([x, y]) => ({
+      along: (x - a.x) * d.x + (y - a.y) * d.y, off: ((x - a.x) * d.y - (y - a.y) * d.x) * side }));
+    if (ends.some(e => Math.abs(e.off - wall.thickness / 2) > JOIN_EPS)) continue;
+    const shared = Math.min(L, Math.max(ends[0].along, ends[1].along)) - Math.max(0, Math.min(ends[0].along, ends[1].along));
+    if (shared > most) { most = shared; best = { wall, off: (ends[0].off + ends[1].off) / 2 }; }
+  }
+  return best;
+}
+
+/** Seinät, joiden rungossa piste on. Päihin lasketaan puoli paksuutta, jotta rakennuksen ulkokulmakin osuu. */
+const wallsTouching = (p, walls) => walls.filter(w => {
+  const d = wallDir(w), t = w.thickness / 2 + JOIN_EPS, x = p.x - w.x1, y = p.y - w.y1, along = x * d.x + y * d.y;
+  return Math.abs(x * d.y - y * d.x) <= t && along >= -t && along <= wallLength(w) + t;
+});
+
+/**
+ * Muuttaa sisäpinnan kulmapisteet seiniksi [{ x1, y1, x2, y2, thickness }].
+ * thickness[i] on pisteestä i alkavan seinän paksuus. Valmiin seinän pintaa pitkin
+ * kulkeva osuus käyttää sitä seinää, ja avoimen ketjun päät jatketaan kiinni valmiisiin seiniin.
+ */
+function wallsFromFaces(points, thickness, side, closed, walls) {
+  const segs = [], links = [];
+  const count = closed ? points.length : points.length - 1;
+  for (let i = 0; i < count; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    if (dist(a.x, a.y, b.x, b.y) <= JOIN_EPS) continue;
+    const d = wallDir({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }), host = wallBehind(a, b, side, walls);
+    const t = host ? host.wall.thickness : thickness[i], off = (host ? host.off : t / 2) * side;
+    segs.push({ b, d, t, host: host?.wall, p: { x: a.x + d.y * off, y: a.y - d.x * off }, q: { x: b.x + d.y * off, y: b.y - d.x * off } });
+  }
+  if (!segs.length) return [];
+
+  segs.forEach((s, i) => {
+    const u = segs[i + 1] || (closed && segs.length > 2 ? segs[0] : null);
+    if (!u) return;
+    const c = lineIntersection(s.p, s.d, u.p, u.d), ahead = s.d.x * u.d.x + s.d.y * u.d.y > 0;
+    if (c && !(ahead && dist(c.x, c.y, s.b.x, s.b.y) > 3 * Math.max(s.t, u.t))) { s.q = c; u.p = c; }
+    else if (dist(s.q.x, s.q.y, u.p.x, u.p.y) <= JOIN_EPS) u.p = s.q;
+    else links.push({ p: s.q, q: u.p, t: Math.min(s.t, u.t) });     // paksuus vaihtuu suoralla: keskilinjat yhdistetään
+  });
+
+  if (!closed) {
+    const last = segs[segs.length - 1];
+    for (const [s, key, point] of [[segs[0], 'p', points[0]], [last, 'q', last.b]]) {
+      let best = null;
+      for (const w of wallsTouching(point, walls)) {
+        const e = wallDir(w);
+        if (w === s.host || Math.abs(s.d.x * e.y - s.d.y * e.x) < 0.05) continue;
+        const c = lineIntersection(s.p, s.d, { x: w.x1, y: w.y1 }, e), on = projectToSegment(c.x, c.y, w.x1, w.y1, w.x2, w.y2);
+        if (on.d <= s.t / 2 + w.thickness && (!best || on.d < best.on.d)) best = { c, on, w };
+      }
+      if (!best) continue;
+      s[key] = best.c;
+      if (best.on.d > JOIN_EPS) links.push({ p: { x: best.on.x, y: best.on.y }, q: best.c, t: best.w.thickness });
+    }
+  }
+
+  /* Valmiiden seinien kanssa päällekkäiset osuudet jätetään pois. */
+  return [...segs, ...links].flatMap(({ p, q, t }) => {
+    const L = dist(p.x, p.y, q.x, q.y), d = wallDir({ x1: p.x, y1: p.y, x2: q.x, y2: q.y });
+    let free = [[0, L]];
+    for (const w of walls) {
+      if (w.thickness < t - 0.01) continue;
+      const ends = [[w.x1, w.y1], [w.x2, w.y2]].map(([x, y]) => ({ along: (x - p.x) * d.x + (y - p.y) * d.y, off: (x - p.x) * d.y - (y - p.y) * d.x }));
+      if (ends.some(e => Math.abs(e.off) > JOIN_EPS)) continue;
+      const from = Math.min(ends[0].along, ends[1].along), to = Math.max(ends[0].along, ends[1].along);
+      free = free.flatMap(([a, b]) => [[a, Math.min(b, from)], [Math.max(a, to), b]].filter(([m, n]) => n - m > JOIN_EPS));
+    }
+    return free.map(([a, b]) => ({ x1: p.x + d.x * a, y1: p.y + d.y * a, x2: p.x + d.x * b, y2: p.y + d.y * b, thickness: t }));
+  });
 }
