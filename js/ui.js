@@ -293,7 +293,7 @@ const info = (name, value) => el('div', { className: 'info' }, el('span', {}, na
 /* ---------- Ominaisuuspaneeli ---------- */
 
 const KIND_NAMES = { walls: 'Seinä', rooms: 'Huone', texts: 'Muistiinpano', dims: 'Mittajana', lines: 'Lattiaviiva' };
-const ROOM_NAMES = ['Olohuone', 'Keittiö', 'Makuuhuone', 'Kylpyhuone', 'WC', 'Sauna', 'Eteinen', 'Työhuone', 'Vaatehuone', 'Kodinhoitohuone', 'Varasto', 'Tekninen tila'];
+const ROOM_NAMES = ['Olohuone', 'Keittiö', 'Makuuhuone', 'Kylpyhuone', 'WC', 'Sauna', 'Eteinen', 'Työhuone', 'Vaatehuone', 'Kodinhoitohuone', 'Varasto', 'Tekninen tila', 'Parveke'];
 
 /** Muutos kohteeseen: haetaan elävä olio, koska kumoaminen vaihtaa olioita. */
 const change = (id, fn) => value => {
