@@ -39,7 +39,7 @@ Uusi kaluste lisätään `js/catalog.js`-tiedoston `FURNITURE_TYPES`- ja `FURNIT
 
 Mitat ovat senttimetrejä, x kasvaa oikealle ja y alaspäin.
 
-- `walls`: keskilinja `x1, y1, x2, y2` ja `thickness`
+- `walls`: keskilinja `x1, y1, x2, y2` ja `thickness`, myös silloin kun seinä piirrettiin sisämittana
 - `openings`: `type`, `wallId`, `pos` (keskikohdan etäisyys seinän alusta), `width`, `flipX`, `flipY`
 - `rooms`: `name`, `color` ja piste `x, y`; pinta-ala lasketaan seinien sisäpinnoista
 - `furniture`: `type`, `name`, keskipiste `x, y`, koko `w, h`, `rot` asteina, `color` ja Treston-tuotteilla `code`
@@ -57,6 +57,6 @@ Tuonti lisää kohteita eikä koskaan korvaa vanhoja.
 
 ## Pikanäppäimet
 
-V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, L lattiaviiva, T muistiinpano, P pienennä paneelit, R käännä,
+V valitse, S seinä, O ovet ja ikkunat, K kalusteet, H huone, M mittajana, L lattiaviiva, T muistiinpano, P pienennä paneelit, R käännä (sisämittaa piirtäessä seinän puoli),
 Ctrl+Z / Ctrl+Y kumoa ja tee uudelleen, Ctrl+D kopioi, Delete poista, nuolet siirrä (Shift = 1 cm),
 0 sovita näkyviin, Shift lukitsee suunnan, Alt ohittaa tarttumisen.

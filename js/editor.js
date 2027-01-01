@@ -206,8 +206,17 @@ function renderOverlay(px, theme) {
   /* Työkalujen esikatselut */
   if (draft) {
     if (draft.kind === 'walls') {
-      out.push(`<path d="M${n2(draft.x1)} ${n2(draft.y1)}L${n2(draft.x2)} ${n2(draft.y2)}" stroke="${ACCENT}" ` +
-        `stroke-opacity=".55" stroke-width="${prefs.wallThickness}" stroke-linecap="butt"/>`);
+      if (draft.points) {              // sisäpinta ohuena viivana, seinän runko sen ulkopuolella
+        const { points, thickness, side, closed } = pendingFaces();
+        if (points.length > 1) {
+          const shapes = buildGeometry(wallsFromFaces(points, thickness, side, closed, doc.walls)).wallShapes;
+          out.push(`<path d="${shapes.map(s => pathOf(s.points)).join('')}" fill="${ACCENT}" fill-opacity=".45"/>`,
+            `<path d="M${points.map(q => `${n2(q.x)} ${n2(q.y)}`).join('L')}${closed ? 'Z' : ''}" ${stroke}/>`);
+        }
+      } else {
+        out.push(`<path d="M${n2(draft.x1)} ${n2(draft.y1)}L${n2(draft.x2)} ${n2(draft.y2)}" stroke="${ACCENT}" ` +
+          `stroke-opacity=".55" stroke-width="${prefs.wallThickness}" stroke-linecap="butt"/>`);
+      }
       out.push(`<circle cx="${n2(draft.x1)}" cy="${n2(draft.y1)}" r="${n2(4 * px)}" fill="#fff" ${stroke.replace('fill="none"', '')}/>`);
     } else if (draft.kind === 'lines') {
       out.push(`<g opacity=".75">${floorLineSvg({ ...newLine(draft), id: 'draft' })}</g>`);
@@ -217,7 +226,7 @@ function renderOverlay(px, theme) {
     out.push(measurePill(draft, px));
   }
   if (pointer && !gesture && ['wall', 'dim', 'line'].includes(tool)) {
-    const s = draft ? { x: draft.x2, y: draft.y2 } : snapPoint(pointer, pointer, { corners: tool !== 'wall' });
+    const s = draft ? { x: draft.x2, y: draft.y2 } : tool === 'wall' && innerMode() ? snapFace(pointer, pointer) : snapPoint(pointer, pointer, { corners: tool !== 'wall' });
     out.push(`<circle cx="${n2(s.x)}" cy="${n2(s.y)}" r="${n2(5 * px)}" fill="${ACCENT}" fill-opacity=".25" stroke="${ACCENT}" stroke-width="${n2(1.5 * px)}"/>`);
   }
   if (pointer && tool === 'room') {
@@ -315,6 +324,51 @@ function snapLineEnd(start, p, mod, options) {
   return { x: start.x + dir.x * Math.max(0, k), y: start.y + dir.y * Math.max(0, k) };
 }
 
+/**
+ * Tarttuva piste sisäpinnalla: pintojen kulmat, sitten x ja y erikseen seinäpintoihin ja
+ * ketjun aiempiin kulmiin, muuten ruudukko. start = edellinen kulma, josta ruudut lasketaan.
+ */
+function snapFace(p, mod = {}, start = null) {
+  if (start && mod.shift) {            // suunta lukittu 45 asteen välein
+    const a = Math.round(Math.atan2(p.y - start.y, p.x - start.x) / (Math.PI / 4)), dx = Math.round(Math.cos(a * Math.PI / 4)), dy = Math.round(Math.sin(a * Math.PI / 4));
+    const k = Math.hypot(dx, dy), along = Math.max(0, ((p.x - start.x) * dx + (p.y - start.y) * dy) / k);
+    const raw = { x: start.x + dx / k * along, y: start.y + dy / k * along };
+    if (mod.alt) return raw;
+    if (dx && dy) { const L = snapToGrid(along); return { x: start.x + dx / k * L, y: start.y + dy / k * L }; }
+    const s = snapFace(raw, {}, start);
+    return dx ? { x: s.x, y: start.y } : { x: start.x, y: s.y };
+  }
+  if (mod.alt) return { x: round1(p.x), y: round1(p.y) };
+  const reach = SNAP_PX * pxSize(), chain = draft?.points || [];
+  let best = null, bestD = reach;
+  for (const q of [...chain, ...geometry().corners]) {
+    const d = dist(p.x, p.y, q.x, q.y);
+    if (d < bestD) { best = q; bestD = d; }
+  }
+  if (best) return { x: best.x, y: best.y };
+
+  const xs = chain.map(q => q.x), ys = chain.map(q => q.y), slanted = [];
+  for (const w of doc.walls) {
+    const t = w.thickness / 2, upright = Math.abs(w.x1 - w.x2) < 0.5, level = Math.abs(w.y1 - w.y2) < 0.5;
+    if (!upright && !level) slanted.push(w);
+    else if (projectToSegment(p.x, p.y, w.x1, w.y1, w.x2, w.y2).d > t + reach) continue;
+    else if (upright) xs.push(w.x1 - t, w.x1 + t);
+    else ys.push(w.y1 - t, w.y1 + t);
+  }
+  const fit = (v, lines, from) => {
+    const near = lines.filter(l => Math.abs(l - v) < reach * 0.7).sort((a, b) => Math.abs(a - v) - Math.abs(b - v));
+    return near.length ? near[0] : from + snapToGrid(v - from);
+  };
+  const q = { x: fit(p.x, xs, start ? start.x : 0), y: fit(p.y, ys, start ? start.y : 0) };
+  const wall = nearestWall(p, reach * 0.6, slanted);
+  if (!wall) return q;
+  const d = wallDir(wall), t = wall.thickness / 2 * (d.x * (p.y - wall.y1) - d.y * (p.x - wall.x1) < 0 ? -1 : 1);
+  const face = { x: wall.x1 - d.y * t, y: wall.y1 + d.x * t };
+  const straight = start && (q.y === start.y ? { x: 1, y: 0 } : q.x === start.x ? { x: 0, y: 1 } : null);
+  const along = (p.x - face.x) * d.x + (p.y - face.y) * d.y;
+  return straight && lineIntersection(start, straight, face, d) || { x: face.x + d.x * along, y: face.y + d.y * along };
+}
+
 /** Kaluste tarttuu seinien pintoihin ja toisten kalusteiden reunoihin, muuten ruudukkoon. */
 function snapFurniture(f, x, y, mod = {}) {
   if (mod.alt) return { x: round1(x), y: round1(y) };
@@ -370,12 +424,14 @@ function setTool(next, placement = null) {
   refreshUi();
 }
 
-/** Peruuttaa keskeneräisen piirron tai raahauksen. */
+/** Peruuttaa keskeneräisen piirron tai raahauksen. Sisämittaketjusta jäävät voimaan jo osoitetut seinät. */
 function cancelGesture() {
+  const chain = draft?.points?.length > 1 ? draft : null;
   if (gesture && gesture.restore) { doc = JSON.parse(gesture.restore); docRev++; }
   gesture = null;
   draft = null;
   typedLength = '';
+  if (chain) commitFaces(chain, false);
   requestRender();
 }
 
@@ -465,13 +521,81 @@ const newLine = ({ x1, y1, x2, y2 }) => ({
   id: newId('l'), x1, y1, x2, y2, width: prefs.lineStyle === 'hazard' ? 10 : 7.5, color: MARK_YELLOW, style: prefs.lineStyle
 });
 
+/** Piirretäänkö seinät huoneen sisäpintaa vai keskilinjaa pitkin. */
+const innerMode = () => prefs.wallMeasure !== 'center';
+
+/** Keskeneräinen sisäpinta osoittimeen asti. closed = viimeinen seinä palaa alkuun. */
+function pendingFaces({ points, thickness, side, x2, y2 } = draft) {
+  const last = points[points.length - 1], first = points[0];
+  const pts = [...points];
+  const closed = points.length > 2 && dist(x2, y2, first.x, first.y) <= JOIN_EPS;
+  if (!closed && dist(x2, y2, last.x, last.y) > JOIN_EPS) pts.push({ x: x2, y: y2 });
+  return { points: pts, thickness: [...thickness, prefs.wallThickness], closed,
+    side: pts.length < 2 ? 1 : !closed && side || roomSide(pts, doc.walls) };
+}
+
+/** Kirjaa sisäpinnan seininä. Koko ketju on yksi kumottava muutos. */
+function commitFaces({ points, thickness, side }, closed) {
+  const s = !closed && side || roomSide(points, doc.walls);
+  for (const w of wallsFromFaces(points, thickness, s, closed, doc.walls)) doc.walls.push({ id: newId('w'), ...w });
+  commit();
+}
+
+/** Hyväksyy sisäpinnan seuraavan kulman. Ketju päättyy alkuunsa tai valmiin seinän pintaan. */
+function finishFace(keepGoing) {
+  const { points, first, x1, y1, x2, y2 } = draft, end = { x: x2, y: y2 };
+  const back = dist(x2, y2, first.x, first.y) <= JOIN_EPS;
+  if (back && points.length < 3) return false;
+  typedLength = '';
+  draft.thickness.push(prefs.wallThickness);
+  if (!back) points.push(end);
+  // Valmiin seinän pintaa pitkin kuljettaessa ketju ei katkea.
+  const follows = [1, -1].some(s => wallBehind({ x: x1, y: y1 }, end, s, doc.walls));
+  if (back || !keepGoing || (!follows && wallsTouching(end, doc.walls).length)) {
+    const chain = draft;
+    draft = null;
+    commitFaces(chain, back);
+  } else {
+    Object.assign(draft, { x1: x2, y1: y2, chain: true });
+    requestRender();
+    refreshUi();
+  }
+  return true;
+}
+
+/** Kumoa kesken piirron: poistaa viimeisen kulman. */
+function undoFacePoint() {
+  const { points, thickness } = draft;
+  typedLength = '';
+  if (points.length < 2) { cancelGesture(); refreshUi(); return; }
+  points.pop();
+  thickness.pop();
+  const last = points[points.length - 1];
+  draft.x1 = last.x; draft.y1 = last.y;
+  if (pointer) updateDraft(pointer); else { draft.x2 = last.x; draft.y2 = last.y; }
+  requestRender();
+  refreshUi();
+}
+
+/** Vaihtaa, kummalle puolelle piirrettyä pintaa seinän runko tulee. */
+function flipFaces() {
+  if (!draft?.points) { toast('Aloita ensin seinä. Puolen voi vaihtaa piirtämisen aikana.'); return; }
+  draft.side = -pendingFaces().side;
+  requestRender();
+}
+
 function startDraft(p) {
+  if (tool === 'wall' && innerMode()) {
+    const s = snapFace(p, p);
+    draft = { kind: 'walls', x1: s.x, y1: s.y, x2: s.x, y2: s.y, chain: false, first: s, points: [s], thickness: [], side: 0 };
+    return;
+  }
   const s = snapPoint(p, p, { corners: tool !== 'wall' });
   draft = { kind: { wall: 'walls', dim: 'dims', line: 'lines' }[tool], x1: s.x, y1: s.y, x2: s.x, y2: s.y, chain: false, first: s };
 }
 
 function updateDraft(p) {
-  const e = snapLineEnd({ x: draft.x1, y: draft.y1 }, p, p, { corners: draft.kind !== 'walls' });
+  const e = draft.points ? snapFace(p, p, { x: draft.x1, y: draft.y1 }) : snapLineEnd({ x: draft.x1, y: draft.y1 }, p, p, { corners: draft.kind !== 'walls' });
   draft.x2 = e.x; draft.y2 = e.y;
 }
 
@@ -479,6 +603,7 @@ function updateDraft(p) {
 function finishDraft(keepGoing) {
   const { kind, x1, y1, x2, y2, first } = draft;
   if (dist(x1, y1, x2, y2) < 2) return false;
+  if (draft.points) return finishFace(keepGoing);
   typedLength = '';
   if (kind === 'dims') {
     const dim = { id: newId('d'), x1, y1, x2, y2, offset: 0 };
@@ -509,8 +634,12 @@ function finishTyped() {
     typedLength = '';
     return;
   }
-  draft.x2 = draft.x1 + (draft.x2 - draft.x1) / L * cm;
-  draft.y2 = draft.y1 + (draft.y2 - draft.y1) / L * cm;
+  let ux = (draft.x2 - draft.x1) / L, uy = (draft.y2 - draft.y1) / L;
+  if (draft.points) {                  // sinne päin osoitettu suunta oikaistaan vaakaan tai pystyyn
+    if (Math.abs(uy) < 0.1) { ux = Math.sign(ux); uy = 0; } else if (Math.abs(ux) < 0.1) { ux = 0; uy = Math.sign(uy); }
+  }
+  draft.x2 = draft.x1 + ux * cm;
+  draft.y2 = draft.y1 + uy * cm;
   finishDraft(true);
   gesture = null;
 }
@@ -913,6 +1042,7 @@ window.addEventListener('keydown', e => {
       e.preventDefault(); requestRender(); return;
     }
     if (e.key === 'Backspace') { typedLength = typedLength.slice(0, -1); e.preventDefault(); requestRender(); return; }
+    if (key === 'r' && draft.points) { e.preventDefault(); flipFaces(); return; }
     if (e.key === 'Enter') { e.preventDefault(); if (typedLength) finishTyped(); else cancelGesture(); return; }
   }
 
@@ -954,3 +1084,4 @@ window.addEventListener('keyup', e => {
   if (e.key === 'Shift' && draft && pointer) { pointer.shift = false; updateDraft(pointer); requestRender(); }
 });
 window.addEventListener('blur', () => { spaceDown = false; });
+window.addEventListener('pagehide', () => { if (draft) cancelGesture(); });   // keskeneräinen ketju talteen
