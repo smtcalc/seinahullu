@@ -339,13 +339,17 @@ function moveEnds(refs, dx, dy, base) {
     if (!wall || (!m1 && !m2)) continue;
     wall.x1 = orig.x1 + (m1 ? dx : 0); wall.y1 = orig.y1 + (m1 ? dy : 0);
     wall.x2 = orig.x2 + (m2 ? dx : 0); wall.y2 = orig.y2 + (m2 ? dy : 0);
-    if (m1 && m2) continue;
-    const d = wallDir(orig), L = wallLength(wall);
-    for (const op of base.openings.filter(o => o.wallId === orig.id)) {
-      const live = doc.openings.find(o => o.id === op.id);
-      const p = projectToSegment(orig.x1 + d.x * op.pos, orig.y1 + d.y * op.pos, wall.x1, wall.y1, wall.x2, wall.y2);
-      live.pos = clampOpening(p.t * L, op.width, L);
-    }
+    if (!(m1 && m2)) keepOpenings(orig, wall, base);
+  }
+}
+
+/** Pitää seinän ovet ja ikkunat paikallaan, kun seinän päät ovat siirtyneet. */
+function keepOpenings(orig, wall, base) {
+  const d = wallDir(orig), L = wallLength(wall);
+  for (const op of base.openings.filter(o => o.wallId === orig.id)) {
+    const live = doc.openings.find(o => o.id === op.id);
+    const p = projectToSegment(orig.x1 + d.x * op.pos, orig.y1 + d.y * op.pos, wall.x1, wall.y1, wall.x2, wall.y2);
+    live.pos = clampOpening(p.t * L, op.width, L);
   }
 }
 
@@ -359,6 +363,70 @@ const clampOpening = (pos, width, length) =>
 function setWallLength(wall, length) {
   const d = wallDir(wall), delta = length - wallLength(wall);
   moveEnds(linkedEnds([wall.id + '|2'], d), d.x * delta, d.y * delta, wallBase());
+}
+
+/** Seinän eri puolilla olevat huoneet: { 1: [alue], '-1': [alue] }. 1 = seinän suunnasta katsoen oikealla. */
+function wallRooms(wall) {
+  const d = wallDir(wall), rooms = { 1: [], '-1': [] };
+  for (const { face, side } of innerSides(wall)) {
+    const list = rooms[side.d.x * d.x + side.d.y * d.y > 0 ? 1 : -1];
+    if (!list.includes(face)) list.push(face);
+  }
+  return rooms;
+}
+
+/**
+ * Muuttaa seinän paksuutta. keep = puoli (1 tai -1), jonka pinta pysyy paikallaan, 0 = muutos jaetaan tasan.
+ * Jos huone on vain toisella puolella, sen sisämitta säilyy aina.
+ */
+function setWallThickness(wall, thickness, keep = 0) {
+  const rooms = wallRooms(wall), base = wallBase();
+  const side = rooms[1].length && !rooms[-1].length ? 1 : rooms[-1].length && !rooms[1].length ? -1 : keep;
+  const k = -side * (thickness - wall.thickness) / 2;
+  const d = wallDir(wall), from = { ...wall };
+  /* Huoneen nimi ei saa jäädä paksunevan seinän alle, koska huone tunnistetaan sen paikasta. */
+  for (const r of doc.rooms) {
+    const x = r.x - from.x1, y = r.y - from.y1, along = x * d.x + y * d.y, off = d.x * y - d.y * x;
+    const s = Math.sign(off), short = s * k + thickness / 2 + 5 - Math.abs(off);
+    if (short > 0 && along > -thickness && along < wallLength(from) + thickness && rooms[s]?.includes(faceAt(r.x, r.y))) {
+      r.x -= d.y * s * short; r.y += d.x * s * short;
+    }
+  }
+  wall.thickness = thickness;
+  if (Math.abs(k) < 1e-6) return;
+
+  const line = { x: wall.x1 - d.y * k, y: wall.y1 + d.x * k };      // siirretty keskilinja
+  const on = (w, p) => projectToSegment(p.x, p.y, w.x1, w.y1, w.x2, w.y2).d <= JOIN_EPS;
+  const parallel = w => { const e = wallDir(w); return Math.abs(d.x * e.y - d.y * e.x) < 0.02; };
+  const meet = w => lineIntersection(line, d, { x: w.x1, y: w.y1 }, wallDir(w));
+  const endAt = (w, p) => ['1', '2'].find(n => dist(w['x' + n], w['y' + n], p.x, p.y) <= JOIN_EPS);
+  const setEnd = (w, n, p) => { w['x' + n] = p.x; w['y' + n] = p.y; };
+  const others = doc.walls.filter(w => w !== wall && wallLength(w) > JOIN_EPS), links = [];
+  const corners = [{ x: from.x1, y: from.y1 }, { x: from.x2, y: from.y2 }];
+
+  /* Kesken seinää liittyvät väliseinät venyvät tai lyhenevät omassa suunnassaan. */
+  const middle = others.filter(w => !parallel(w)).flatMap(w => ['1', '2'].map(n => ({ w, n, p: { x: w['x' + n], y: w['y' + n] } })))
+    .filter(({ p }) => on(from, p) && !corners.some(c => dist(c.x, c.y, p.x, p.y) <= JOIN_EPS));
+  const moves = middle.map(({ w, n }) => ({ w, n, p: meet(w) }));
+
+  /* Seinän päät. Samalla linjalla jatkuva seinä pysyy paikallaan, jotta sen huoneiden mitat eivät muutu. */
+  corners.forEach((c, i) => {
+    const touching = others.filter(w => on(w, c)), cross = touching.filter(w => !parallel(w));
+    const p = cross.length ? meet(cross[0]) : { x: c.x - d.y * k, y: c.y + d.x * k };
+    const ending = cross.filter(w => endAt(w, c));
+    if (!touching.some(parallel)) ending.forEach(w => moves.push({ w, n: endAt(w, c), p }));
+    else if (!cross.some(w => on(w, p))) {
+      if (ending.length) moves.push({ w: ending[0], n: endAt(ending[0], c), p });
+      else links.push({ id: newId('w'), x1: c.x, y1: c.y, x2: p.x, y2: p.y, thickness: Math.min(thickness, ...touching.map(w => w.thickness)) });
+    }
+    moves.push({ w: wall, n: String(i + 1), p });
+  });
+  moves.forEach(({ w, n, p }) => setEnd(w, n, p));
+  for (const w of new Set(moves.map(m => m.w))) keepOpenings(base.walls.find(o => o.id === w.id), w, base);
+
+  const gone = new Set(doc.walls.filter(w => wallLength(w) <= JOIN_EPS).map(w => w.id));     // turhaksi jäänyt liitospala
+  doc.walls = doc.walls.filter(w => !gone.has(w.id)).concat(links);
+  doc.openings = doc.openings.filter(o => !gone.has(o.wallId));
 }
 
 /** Seinän huoneiden puoleiset sisämitat: [{ length, side, face }]. */

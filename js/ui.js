@@ -303,6 +303,8 @@ const change = (id, fn) => value => {
   commit();
 };
 
+let keepRoom = { id: null, side: 0 };     // huone, jonka sisämitta säilyy väliseinän paksuutta muutettaessa
+
 function panelContent() {
   const found = selection.map(findItem).filter(Boolean);
   if (!found.length) return projectSummary();
@@ -338,9 +340,18 @@ function panelContent() {
           change(id, (w, v) => setWallLength(w, Math.max(5, wallLength(w) + v - s.length)))));
       } else out.push(info(name, formatLength(s.length)));
     });
-    out.push(numberField('thickness', 'Paksuus', item.thickness, 'cm', 2, 100, set('thickness')),
+    // Kahden huoneen välissä käyttäjä valitsee, kumman mitta säilyy. Ulkoseinä kasvaa aina ulospäin.
+    const rooms = wallRooms(item), between = rooms[1].length && rooms[-1].length;
+    const keep = between && keepRoom.id === id ? keepRoom.side : 0;
+    const setThickness = change(id, (w, v) => setWallThickness(w, v, keep));
+    const names = side => rooms[side].map(f => roomOf(f)?.name || 'nimetön tila').join(', ');
+    out.push(numberField('thickness', 'Paksuus', item.thickness, 'cm', 2, 100, setThickness),
       el('div', { className: 'presets' }, THICKNESSES.map(([name, cm]) =>
-        el('button', { type: 'button', className: item.thickness === cm ? 'on' : '', onclick: () => set('thickness')(cm) }, el('span', {}, name), el('b', {}, `${cm} cm`)))),
+        el('button', { type: 'button', className: item.thickness === cm ? 'on' : '', onclick: () => setThickness(cm) }, el('span', {}, name), el('b', {}, `${cm} cm`)))));
+    if (between) out.push(selectField('Paksuutta muutettaessa', [[0, 'Jaa muutos tasan'], [1, `Säilytä: ${names(1)}`], [-1, `Säilytä: ${names(-1)}`]], keep,
+      v => { keepRoom = { id, side: Number(v) }; refreshPanelSoon(); }));
+    else if (rooms[1].length || rooms[-1].length) out.push(el('p', { className: 'note' }, 'Paksuus muuttuu ulospäin, sisämitta säilyy.'));
+    out.push(
       info('Kulma', `${decimal(angleOf(item.x1, item.y1, item.x2, item.y2))}°`));
   } else if (kind === 'openings') {
     const L = wallLength(wallById(item.wallId));
