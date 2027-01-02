@@ -123,11 +123,11 @@ const ownKey = item => JSON.stringify(ownFields(item), (k, v) =>
 /** Tarkistaa kirjastotiedoston sisällön samoilla säännöillä kuin projektin kalusteet. */
 function normalizeOwn(raw) {
   if (!raw || raw.format !== OWN_FORMAT || !Array.isArray(raw.items)) throw new Error('Tiedosto ei ole Seinähullu-kirjasto.');
-  if (Number(raw.version) > 1) throw new Error('Kirjasto on tallennettu uudemmalla versiolla. Päivitä sivu ja yritä uudelleen.');
-  return normalizeDoc({ format: 'seinahullu', walls: [], furniture: raw.items }).furniture.map(f => ({ id: f.id, ...ownFields(f) }));
+  if (Number(raw.version) > DOC_VERSION) throw new Error('Kirjasto on tallennettu uudemmalla versiolla. Päivitä sivu ja yritä uudelleen.');
+  return normalizeDoc({ format: 'seinahullu', version: raw.version, walls: [], furniture: raw.items }).furniture.map(f => ({ id: f.id, ...ownFields(f) }));
 }
 
-const ownFile = items => ({ format: OWN_FORMAT, version: 1, items });
+const ownFile = items => ({ format: OWN_FORMAT, version: DOC_VERSION, items });
 
 function loadOwn() {
   let stored = null;

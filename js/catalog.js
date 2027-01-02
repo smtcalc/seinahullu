@@ -34,13 +34,49 @@ function chairAt(cx, cy, s, back) {
   return box(cx - h, cy - h, s, s, s * 0.18) + rest;
 }
 
+/* Pöydän mitat ovat pelkän pöytälevyn mitat. Tuolit piirretään osittain levyn alle
+   ja osittain alueen 0..w × 0..h ulkopuolelle. chairs(w, h) kertoo, kuinka paljon ne
+   ulottuvat yli: [sivuilla, takana, edessä]. */
+const CHAIR_OUT = 0.77;        // osuus tuolista, joka jää näkyviin levyn reunan ulkopuolelle
+const TABLE_NOTE = 'Mitat ovat pöytälevyn mitat ilman tuoleja.';
+
+const rowChair = (w, h, perSide) => Math.min(45, w / perSide * 0.8, h * 2);
+const roundChair = (w, h) => Math.min(45, Math.min(w, h) * 0.4);
+const deskChair = (w, h) => Math.min(50, w * 0.8, h * 2);
+
 /** Suorakaidepöytä, jossa tuolit pitkillä sivuilla. */
 function tableWithChairs(w, h, perSide) {
-  const depth = Math.min(45, h * 0.27), s = Math.min(45, w / perSide * 0.8, depth * 1.1);
+  const s = rowChair(w, h, perSide), c = s * (CHAIR_OUT - 0.5);
   return times(perSide, i => {
     const cx = w * (i + 0.5) / perSide;
-    return chairAt(cx, s / 2, s, 'n') + chairAt(cx, h - s / 2, s, 's');
-  }) + box(0, depth * 0.8, w, h - depth * 1.6, 3);
+    return chairAt(cx, -c, s, 'n') + chairAt(cx, h + c, s, 's');
+  }) + box(0, 0, w, h, 3);
+}
+const rowChairs = perSide => (w, h) => { const out = rowChair(w, h, perSide) * CHAIR_OUT; return [0, out, out]; };
+
+/** Kalusteen piirretty alue keskipisteestä mitattuna, tuolit mukaan lukien. */
+function drawnBox(f) {
+  const [side, back, front] = FURNITURE_TYPES[f.type].chairs?.(f.w, f.h) || [0, 0, 0];
+  return { x0: -f.w / 2 - side, y0: -f.h / 2 - back, x1: f.w / 2 + side, y1: f.h / 2 + front };
+}
+
+/**
+ * Tiedostoversiossa 1 pöydän mittoihin laskettiin myös tuolit. Muuttaa mitat
+ * pöytälevyn mitoiksi niin, että levy pysyy piirustuksessa paikallaan.
+ */
+function tableTopSize(f) {
+  const { w, h } = f, size = v => Math.max(5, round1(v));
+  if (f.type === 'dining4' || f.type === 'dining6') f.h = size(h - 1.6 * Math.min(45, h * 0.27));
+  else if (f.type === 'roundTable') {
+    const edge = 1.56 * 0.24 * Math.min(w, h);
+    f.w = size(w - edge);
+    f.h = size(h - edge);
+  } else if (f.type === 'desk') {
+    f.h = size(h - 0.75 * Math.min(50, h * 0.45));
+    const move = rotatePoint(0, (f.h - h) / 2, f.rot);      // takareuna pysyy seinässä
+    f.x += move.x;
+    f.y += move.y;
+  }
 }
 
 function bed(w, h, pillows) {
@@ -119,24 +155,31 @@ const FURNITURE_TYPES = {
   },
 
   /* Ruokailu ja työ */
-  dining4: { name: 'Ruokapöytä + 4 tuolia', w: 130, h: 160, color: '#ead9c2', draw: (w, h) => tableWithChairs(w, h, 2) },
-  dining6: { name: 'Ruokapöytä + 6 tuolia', w: 190, h: 170, color: '#ead9c2', draw: (w, h) => tableWithChairs(w, h, 3) },
+  dining4: {
+    name: 'Ruokapöytä + 4 tuolia', w: 130, h: 90, color: '#ead9c2', note: TABLE_NOTE, chairs: rowChairs(2),
+    draw: (w, h) => tableWithChairs(w, h, 2)
+  },
+  dining6: {
+    name: 'Ruokapöytä + 6 tuolia', w: 190, h: 90, color: '#ead9c2', note: TABLE_NOTE, chairs: rowChairs(3),
+    draw: (w, h) => tableWithChairs(w, h, 3)
+  },
   roundTable: {
-    name: 'Pyöreä pöytä + 4 tuolia', w: 180, h: 180, color: '#ead9c2',
+    name: 'Pyöreä pöytä + 4 tuolia', w: 110, h: 110, color: '#ead9c2', note: TABLE_NOTE,
+    chairs: (w, h) => Array(3).fill(roundChair(w, h) * CHAIR_OUT),
     draw: (w, h) => {
-      const s = Math.min(w, h) * 0.24;
-      return chairAt(w / 2, s / 2, s, 'n') + chairAt(w / 2, h - s / 2, s, 's') +
-        chairAt(s / 2, h / 2, s, 'w') + chairAt(w - s / 2, h / 2, s, 'e') +
-        oval(w / 2, h / 2, w / 2 - s * 0.78, h / 2 - s * 0.78);
+      const s = roundChair(w, h), c = s * (CHAIR_OUT - 0.5);
+      return chairAt(w / 2, -c, s, 'n') + chairAt(w / 2, h + c, s, 's') +
+        chairAt(-c, h / 2, s, 'w') + chairAt(w + c, h / 2, s, 'e') + oval(w / 2, h / 2, w / 2, h / 2);
     }
   },
   chair: { name: 'Tuoli', w: 45, h: 48, color: '#ead9c2', draw: (w, h) => box(0, 0, w, h, 7) + box(0, 0, w, h * 0.17, 2) },
   desk: {
-    name: 'Työpöytä', w: 140, h: 110, color: '#ead9c2',
+    name: 'Työpöytä', w: 140, h: 70, color: '#ead9c2', note: TABLE_NOTE,
+    chairs: (w, h) => [0, 0, deskChair(w, h) * CHAIR_OUT],
     draw: (w, h) => {
-      const s = Math.min(50, h * 0.45), top = h - s * 0.75;
-      return chairAt(w / 2, h - s / 2, s, 's') + box(0, 0, w, top, 2) +
-        `<rect x="${n2(w / 2 - 28)}" y="10" width="56" height="5" fill="#39434d"/>`;
+      const s = deskChair(w, h), screen = Math.min(56, w * 0.8);
+      return chairAt(w / 2, h + s * (CHAIR_OUT - 0.5), s, 's') + box(0, 0, w, h, 2) +
+        `<rect x="${n2((w - screen) / 2)}" y="${n2(Math.min(10, h * 0.2))}" width="${n2(screen)}" height="${n2(Math.min(5, h * 0.2))}" fill="#39434d"/>`;
     }
   },
 

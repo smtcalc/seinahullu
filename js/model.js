@@ -18,6 +18,7 @@ const KINDS = ['walls', 'openings', 'rooms', 'furniture', 'texts', 'dims', 'line
 const MAX_ITEM_SIZE = 10000;     // kalusteen tai aluemerkinnän suurin sivu, cm
 const STORAGE_DOC = 'seinahullu.projekti';
 const STORAGE_PREFS = 'seinahullu.asetukset';
+const DOC_VERSION = 2;           // 2: pöydän mitat ovat pöytälevyn mitat, versiossa 1 mukana olivat myös tuolit
 const HISTORY_LIMIT = 100;
 const GRID_SIZES = [5, 10, 25, 50, 100];
 
@@ -31,7 +32,7 @@ const newId = prefix => prefix + Math.random().toString(36).slice(2, 10);
 
 function emptyDoc() {
   return {
-    format: 'seinahullu', version: 1, name: 'Nimetön pohjapiirustus',
+    format: 'seinahullu', version: DOC_VERSION, name: 'Nimetön pohjapiirustus',
     settings: { grid: 10, unit: 'm' },
     walls: [], openings: [], rooms: [], furniture: [], texts: [], dims: [], lines: []
   };
@@ -46,7 +47,7 @@ function normalizeDoc(raw) {
   if (!raw || typeof raw !== 'object' || raw.format !== 'seinahullu' || !Array.isArray(raw.walls)) {
     throw new Error('Tiedosto ei ole Seinähullu-projekti.');
   }
-  if (Number(raw.version) > 1) {
+  if (Number(raw.version) > DOC_VERSION) {
     throw new Error('Projekti on tallennettu uudemmalla versiolla. Päivitä sivu ja yritä uudelleen.');
   }
   const doc = emptyDoc();
@@ -100,6 +101,7 @@ function normalizeDoc(raw) {
       w: num(f.w, type.w, 5, MAX_ITEM_SIZE), h: num(f.h, type.h, 5, MAX_ITEM_SIZE),
       rot: ((num(f.rot, 0) % 360) + 360) % 360, color: color(f.color, type.color), ...code
     });
+    if (!(Number(raw.version) >= 2)) tableTopSize(doc.furniture.at(-1));
     if (type.custom) Object.assign(doc.furniture.at(-1), customFields(f, type, num, str));
     if (type.machine && isInline(doc.furniture.at(-1)) && typeof f.rail === 'number') doc.furniture.at(-1).rail = num(f.rail, 0, 0, MAX_ITEM_SIZE);
     if (type.inline && f.mirror === true) doc.furniture.at(-1).mirror = true;
