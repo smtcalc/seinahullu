@@ -179,7 +179,8 @@ function wallDimensions(geo, mode, size, px, theme) {
       return doc.furniture.some(f => {
         if (FURNITURE_TYPES[f.type].floor) return false;
         const l = rotatePoint(x - f.x, y - f.y, -f.rot);
-        return Math.abs(l.x) < f.w / 2 + size && Math.abs(l.y) < f.h / 2 + size;
+        const b = drawnBox(f);
+        return l.x > b.x0 - size && l.x < b.x1 + size && l.y > b.y0 - size && l.y < b.y1 + size;
       });
     };
     for (const loop of loops) {
@@ -265,10 +266,19 @@ function itemPoints(kind, o) {
   return [{ x: o.x - 40, y: o.y - 20 }, { x: o.x + 40, y: o.y - 20 }, { x: o.x + 40, y: o.y + 20 }, { x: o.x - 40, y: o.y + 20 }];
 }
 
+/** Piirretyn alueen nurkat: pöydillä mukana ovat myös tuolit, jotka eivät kuulu mittoihin. */
+function drawnPoints(f) {
+  const b = drawnBox(f);
+  return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => {
+    const r = rotatePoint(x, y, f.rot);
+    return { x: f.x + r.x, y: f.y + r.y };
+  });
+}
+
 /** Suunnitelman rajat, tai null jos mitään ei ole. include rajaa mukaan laskettavat kohteet. */
 function docBounds(include = () => true) {
   const pts = KINDS.flatMap(kind => doc[kind].filter(o => include(kind, o)).flatMap(o =>
-    (kind === 'furniture' && FURNITURE_TYPES[o.type].machine ? servicePoints(o) : itemPoints(kind, o))));
+    (kind === 'furniture' && FURNITURE_TYPES[o.type].machine ? servicePoints(o) : kind === 'furniture' ? drawnPoints(o) : itemPoints(kind, o))));
   if (!pts.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }

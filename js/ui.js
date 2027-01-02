@@ -136,12 +136,13 @@ function libraryTile(kind, type, preset = null) {
   const tile = el('button', { type: 'button', className: 'tile', 'data-type': preset ? 'own:' + preset.id : type, title: `${def.name}: raahaa piirustukseen tai klikkaa ja osoita paikka` });
   const arm = () => setTool('place', { kind, type, preset });
 
+  const area = kind === 'furniture' && drawnBox(def);
   const art = kind === 'openings'
     ? { box: `${-def.width / 2 - 8} -16 ${def.width + 16} ${Math.max(60, type === 'door' ? 118 : 100)}`,
         svg: `<path d="M${-def.width / 2 - 8} -10H${def.width / 2 + 8}V10H${-def.width / 2 - 8}Z" fill="var(--ink)"/>` +
           `<g fill="var(--panel)" stroke="var(--ink)" stroke-width="2.4"><rect x="${-def.width / 2}" y="-11" width="${def.width}" height="22" stroke="none"/>${def.draw(def.width, 20)}</g>` }
-    : { box: `-4 -4 ${def.w + 8} ${def.h + 8}`,
-        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(def.w, def.h) / 60)}" stroke-linejoin="round">${symbolSvg(def)}</g>` };
+    : { box: `${n2(area.x0 + def.w / 2 - 4)} ${n2(area.y0 + def.h / 2 - 4)} ${n2(area.x1 - area.x0 + 8)} ${n2(area.y1 - area.y0 + 8)}`,
+        svg: `<g fill="${def.color}" stroke="#39434d" stroke-width="${n2(Math.max(area.x1 - area.x0, area.y1 - area.y0) / 60)}" stroke-linejoin="round">${symbolSvg(def)}</g>` };
   tile.innerHTML = `<svg viewBox="${art.box}" aria-hidden="true">${art.svg}</svg>`;
   // Pehmeä tavuviiva yhdyssanan saumaan, jotta pitkä nimi katkeaa siististi.
   tile.append(el('span', {}, def.name.replace(/(\p{L}{3})(?=vaunu|kaappi|hylly|pöytä|karuselli|kuljetin)/gu, '$1\u00ad')));
